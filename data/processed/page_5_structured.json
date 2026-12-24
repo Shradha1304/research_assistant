@@ -1,0 +1,131 @@
+[
+    {
+        "element_id": "page_5_figure_001",
+        "type": "figure",
+        "page": 5,
+        "figure_number": 1,
+        "caption": "Figure   1.   Receiver   operating   characteristic   curve   comparison   between   the reader-averaged   radiologists   and   the   artiﬁcial   intelligence   (AI)   system   in   terms of area under the curve   (AUC). Parentheses show the 95% conﬁdence interval   of the AUC.",
+        "image_path": "data\\processed\\images\\page_5_figure_1.jpeg",
+        "bbox": [
+            57.48699951171875,
+            60.43501281738281,
+            285.94500732421875,
+            282.614013671875
+        ],
+        "source": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf"
+    },
+    {
+        "element_id": "page_5_figure_002",
+        "type": "figure",
+        "page": 5,
+        "figure_number": 2,
+        "caption": "Figure   2.   Differences   in   area   under   the   receiver   operating   characteristic   curve (AUC) between the artiﬁcial intelligence (AI) system and each radiologist.",
+        "image_path": "data\\processed\\images\\page_5_figure_2.jpeg",
+        "bbox": [
+            57.48699951171875,
+            346.3940124511719,
+            285.94500732421875,
+            408.7560119628906
+        ],
+        "source": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf"
+    },
+    {
+        "element_id": "page_5_figure_003",
+        "type": "figure",
+        "page": 5,
+        "figure_number": 3,
+        "caption": "Figure 3.  Differences (%) in sensitivity between the artiﬁcial intelligence (AI) sys- tem   and   each   radiologist   at   the   speciﬁcity   of   each   radiologist   considering   BI- RADS three and over as positive recall. BI-RADS  ¼  Breast Imaging Reporting and Data System.",
+        "image_path": "data\\processed\\images\\page_5_figure_3.jpeg",
+        "bbox": [
+            57.48699951171875,
+            453.8269958496094,
+            285.84600830078125,
+            529.625
+        ],
+        "source": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf"
+    },
+    {
+        "element_id": "page_5_text_001",
+        "type": "text_block",
+        "page": 5,
+        "column": "left",
+        "text": "The wide range in average AUC values (0.769–0.907) across datasets shows   that   the   difficulty   of   the   populations   varied   substantially, due to, for instance, inclusion of specific lesion types, different pro- portions   of   enrichments,   or   availability   of   prior   exams   and/or exams of the contralateral breast. It should be noted that the AUC values   for   the   radiologists   were   lower   than   those   reported   in   US clinical   practice   by   the   Breast   Cancer   Surveillance   Consortium, which   are   above   0.90   ( 45 ).   This   is   likely   because   the   datasets   used in   this   study   were   highly   enriched   with   cancers   and   false   positive exams, resulting in a case set that is substantially more challenging than a screening mammography set.",
+        "bbox": [
+            54.651145935058594,
+            595.4041137695312,
+            288.69073486328125,
+            708.1935424804688
+        ],
+        "source": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf"
+    },
+    {
+        "element_id": "page_5_text_002",
+        "type": "text_block",
+        "page": 5,
+        "column": "left",
+        "text": "For the AI system, the performance was very close to the av- erage   of   radiologists   in   all   datasets.   Interestingly,   this   also   held",
+        "bbox": [
+            54.651145935058594,
+            710.9415283203125,
+            288.62554931640625,
+            729.1692504882812
+        ],
+        "source": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf"
+    },
+    {
+        "element_id": "page_5_text_003",
+        "type": "text_block",
+        "page": 5,
+        "column": "right",
+        "text": "in   all   datasets   (datasets   B–D)   where   the   AI   system   had   the   dis- advantage   of   not   considering   information   from   the   prior   mam- mograms, whereas the radiologists had access to available prior images.   The   reader-averaged   ROC   curve   of   the   101   radiologists was almost identical to that of the AI system at high specificity, whereas   the   AI   system   showed   slightly   higher   AUC   at   mid   and low   specificity.   Because   these   data   were   enriched   with   cancer and benign   lesions,   the   screening recall   operating   point   of radi- ologists   was   at   the   mid-range   in   specificity.   At   this   fixed   recall specificity, the AI system achieved higher sensitivity than a ma- jority of the radiologists.",
+        "bbox": [
+            306.6507873535156,
+            59.93667984008789,
+            540.6101684570312,
+            172.66986083984375
+        ],
+        "source": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf"
+    },
+    {
+        "element_id": "page_5_text_004",
+        "type": "text_block",
+        "page": 5,
+        "column": "right",
+        "text": "However,   given   the   fact   that   this   database   was   not   prospec- tively   defined   for   this   study,   caution   should   be   taken   in   inter- preting   the   results.   In   particular,   although   most   exams   in   the original   studies   are   from   screening   and   all   radiologists   were instructed   to   score   simulating   a   screening   practice,   the   main limitation   of   this   study   is   that   it   was   based   on   retrospective reader   studies   of enriched   case sets.   Therefore,   the   human   per- formance   was   affected   by   a   “laboratory   effect”   that   reflects   the reading   of   enriched   datasets   ( 46 , 47 ).   Because   the   main   applica- tion   of   such   an   AI   system   would   be   a   screening   setting,   the stand-alone   performance   of   the   AI   system   on   actual   screening data   should   be   studied,   including   the   distribution   of   lesions seen   in   screening   and   comparing   it   to   the   radiologists’   perfor- mance during actual screening   interpretation.   Collecting such a high   number   of   cancer   cases   and   prospective   readings   from   a similarly   large   number   of   radiologists   in   an   actual   screening scenario   would   be   notably   challenging,   however,   requiring   the collaboration of a very large number of centers.",
+        "bbox": [
+            306.6500244140625,
+            175.41781616210938,
+            540.6243896484375,
+            361.67926025390625
+        ],
+        "source": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf"
+    },
+    {
+        "element_id": "page_5_text_005",
+        "type": "text_block",
+        "page": 5,
+        "column": "right",
+        "text": "Even   if   the   AI   system   performed   comparably   to   the   human radiologists,   there   is   still   room   for   improvement.   There   is   no   a priori   reason   why   the   AI   system   should   not   be   performing   at least   as   the   best   radiologist.   In   our   study,   the   AI   system   had   an AUC lower than the best radiologist in every dataset. This could be   explained   by   the   fact   that   radiologists   interpret   more   infor- mation   (eg,   comparisons   with   prior   exams   and   contralateral breasts)   than   this   version   of   this   AI   system.   An   ideal   AI   system should   be   able   to   perform   up   to   the   limitations   of   the   imaging modality   itself,   in   other   words,   be   only   incapable   of   detecting mammographically occult   cancers   while   minimizing   false   posi- tive   findings.   Determining   the   trade-off   between   cancer   detec- tion   and   assessment   of   false-positive   findings   would   then   be the   only   human   choice   involved.   However,   to   achieve   a   higher- than-human   performance,   the training of the AI systems might need to not be based on truth as established by humans.",
+        "bbox": [
+            306.6500244140625,
+            364.4272155761719,
+            540.629638671875,
+            529.6559448242188
+        ],
+        "source": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf"
+    },
+    {
+        "element_id": "page_5_text_006",
+        "type": "text_block",
+        "page": 5,
+        "column": "right",
+        "text": "Future   work,   not   assessed   in   our   study   due   to   lack   of   infor- mation   from   the   original   studies,   is   to   analyze   the   AI   system performance per lesion type, tumor characteristics, or lesion lo- cation.   For   instance,   evaluation   of   the   sensitivity   as   a   function of   false-positive   findings,   taking   localization   into   account   (ie, using free ROC analysis) could be of interest, especially to verify the   potential   of   using   such   an   AI   system   as   a   reader   aid   rather than   as   a   stand-alone   reader.   Moreover,   although   most   cases were collected from screening examinations, a limitation is that we cannot know exactly how representative of an actual screen- ing   population   our   dataset   is   in   terms   of   tumor   size   and   types, because   these   characteristics   were   not   reported   in   the   original study   publications.   Similarly,   it   is   unknown   whether   the   better performing   radiologists   were   the   radiologists   with   the   most   ex- perience, because the original studies did not report the individ- ual   experience   of   each   radiologist.   Consequently,   we   cannot assess   whether   the   AI   system   performs   better   or   worse   than radiologists   as   a   function   of   the   experience   of   the   latter. However,   the   heterogeneity   of   experience   seen   in   our   data   is",
+        "bbox": [
+            306.6500244140625,
+            532.4039306640625,
+            540.6402587890625,
+            729.1532592773438
+        ],
+        "source": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf"
+    }
+]

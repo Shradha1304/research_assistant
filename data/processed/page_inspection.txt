@@ -1,0 +1,315 @@
+TOTAL PAGES: 7
+
+============================================================
+PAGE 1
+CHARACTERS: 4752
+============================================================
+
+START OF PAGE:
+
+                                                                                             JNCI J Natl Cancer Inst (2019) 111(9): djy222
+
+                                                                                             doi: 10.1093/jnci/djy222
+                                                                                             First published online March 5, 2019
+                                                                                             Article
+
+
+
+ARTICLE
+
+Stand-Alone Artificial Intelligence for Breast Cancer Detection
+
+in Mammography: Comparison With 101 Radiologists
+
+Alejandro Rodriguez-Ruiz, Kristina La˚ng, Albert Gubern-Merida, Mireille Broeders,
+Gisella Gennaro, Paola Clauser, Thomas H. Helbich, Margarita Chevalier, Tao Tan,
+Thomas Mertelmeier, Matthew G. Wallis, Ingvar Andersson, Sophia Zackrisson,
+Ritse M. Mann, Ioannis Sechopoulos
+
+See the Notes section for the author’s afﬁliations.
+Correspondence to: Ioannis Sechopoulos, PhD, Department 
+
+END OF PAGE:
+
+: September 4, 2018; Revised: October 6, 2018; Accepted: November 29, 2018
+© The Author(s) 2019. Published by Oxford University Press. All rights reserved. For permissions, please email: journals.permissions@oup.com
+
+                                                                                                                                                                          916
+ARTICLE
+Downloaded from academic.oup.com/jnci/article/111/9/916/5307077 by INACTIVE user on 26 November 2026
+
+
+============================================================
+PAGE 2
+CHARACTERS: 10741
+============================================================
+
+START OF PAGE:
+
+                                                                                               A. Rodriguez-Ruiz et al.  |917
+
+
+
+
+   Since the 1990s, computer-aided detection systems have          Digital Mammograms
+
+been developed to automatically detect and classify breast
+
+                                                                   We collected sets of DM examinations that were read by multi-
+lesions in mammograms. The widespread implementation of
+                                                                   ple radiologists during other unrelated, and previously com-
+DM for breast cancer imaging further spurred the development
+
+                                                                   pleted, retrospective multi-reader multi-case (MRMC) observer
+of  automated    detection  techniques    for  breast  cancer.
+                                                                   studies (25–32). In those studies, DM was compared to another
+Unfortunately, no studies t
+
+END OF PAGE:
+
+d hence did not
+
+dation of the algorithms. The mammograms used in this              calculate the power of this study. Instead, the study was per-
+
+study have never been used to train, validate, or test the         formed with as many data as could be gathered to have the
+
+algorithms.                                                        most robust conclusion possible.
+ARTICLE INACTIVE
+ARTICLE Downloaded from academic.oup.com/jnci/article/111/9/916/5307077 by INACTIVE user on 26 November 2026
+
+
+============================================================
+PAGE 3
+CHARACTERS: 2516
+============================================================
+
+START OF PAGE:
+
+918   |JNCI J Natl Cancer Inst, 2019, Vol. 111, No. 9
+Table 1. Details of each dataset collected for this study
+Dataset
+Reference
+Reading
+country
+Vendor(s) *
+Case set population
+Exam type
+Total no.
+of exams
+Exam result, No.
+No. of
+radiologists
+Radiologists’
+experience, y
+Score
+scale
+Cancer
+Benign lesions
+Normal
+A
+Wallis et al., 2012 (25)
+Sweden, UK
+GE
+Sectra
+40–80 (avg. ¼ 56) y old
+Screening (n ¼ 86)
+þ clinical (n ¼ 43)
+only BI-RADS density >2
+Bilateral
+no priors
+129
+40
+23
+66
+14
+3–25 (avg. ¼ 10)
+BI-RADS
+B
+Visser et al., 2012, (26)
+Netherlands
+GE
+51–86 (avg. ¼ 60) y old
+Screening
+Bilateral
+þ priors
+263
+43
+110
+110
+6
+1–34
+PoM†
+C
+Hupse et al., 2013 (27)
+Netherlands
+Hologic
+50–74 y old
+Screening
+Bilateral
+þ priors
+199
+79
+20
+100
+9
+1–24 (avg. ¼ 14)
+PoM‡
+D
+Gennaro et al., 2013 (28)
+Italy
+GE
+>40 y old
+Clinical
+Unilateral
+þ priors
+469
+68
+200
+201
+6
+5–30
+BI-RADS
+E1
+Siemens Medical
+Solutions, 2015 (29)
+US
+GE
+Siemens
+Hologic
+>40 y old
+Screening þ
+clinical
+Bilateral
+no priors
+298¶
+49
+84
+165
+22
+>5
+PoM
+
+END OF PAGE:
+
+nancy (1–100).
+†No BI-RADS scores were used in this study, and radiologists were not asked to decide on recall/no recall.
+‡No BI-RADS scores were used in this study, but radiologists were asked to decide on recall/no recall.
+¶The cases from these two datasets overlap and come from a unique population of 425 DM exams (107 malignant, 102 benign, 216 normal). The radiologists are different.
+ARTICLE
+Downloaded from academic.oup.com/jnci/article/111/9/916/5307077 by INACTIVE user on 26 November 2026
+
+
+============================================================
+PAGE 4
+CHARACTERS: 8080
+============================================================
+
+START OF PAGE:
+
+                                                                                                  A. Rodriguez-Ruiz et al.   |  919
+
+
+Noninferiority Testing                                                therefore it was not included in this analysis. Consequently,
+Noninferiority analysis (34–38) was used to compare the AI sys-       sensitivity could therefore only be computed for 95 radiologists.
+tem to the radiologists. The noninferiority margin was set at         The average sensitivity and specificity of the radiologists were
+0.05, because the differences below this margin were considered       computed with iMRMC using a single-modality ANOVA with di-
+clinically unimportant. Noninferiority was concluded if the AUC       chotomized scores as input. For the AI system, the operating
+difference AI  radiologists was greater than 0 and the lower         point of the ROC that was closest to the average radiologist’s
+limit of the 95% confidence interval of the difference was            
+
+END OF PAGE:
+
+ecalled or not). There was no recall infor-     North American readings. Perhaps this is explained by the data-
+mation for dataset B, which involved six radiologists (the origi-     set being mostly composed of breasts with high density, which
+nal study did not ask radiologists for a recall decision), and        might have made radiologists modify their operating points.
+ARTICLE INACTIVE
+ARTICLE Downloaded from academic.oup.com/jnci/article/111/9/916/5307077 by INACTIVE user on 26 November 2026
+
+
+============================================================
+PAGE 5
+CHARACTERS: 9729
+============================================================
+
+START OF PAGE:
+
+   920    |   JNCI J Natl Cancer Inst, 2019, Vol. 111, No. 9
+
+
+                                                                                   in all datasets (datasets B–D) where the AI system had the dis-
+                                                                                   advantage of not considering information from the prior mam-
+                                                                                   mograms, whereas the radiologists had access to available prior
+                                                                                   images. The reader-averaged ROC curve of the 101 radiologists
+                                                                                   was almost identical to that of the AI system at high specificity,
+                                                                                   whereas the AI system showed slightly higher AUC at mid and
+                                                             
+
+END OF PAGE:
+
+                                             assess whether the AI system performs better or worse than
+   For the AI system, the performance was very close to the av-                    radiologists as a function of the experience of the latter.
+erage of radiologists in all datasets. Interestingly, this also held               However, the heterogeneity of experience seen in our data is
+ARTICLE
+Downloaded from academic.oup.com/jnci/article/111/9/916/5307077 by INACTIVE user on 26 November 2026
+
+
+============================================================
+PAGE 6
+CHARACTERS: 12392
+============================================================
+
+START OF PAGE:
+
+                                                                                                                                 A. Rodriguez-Ruiz et al.           |  921
+
+
+
+representative of that seen in screening practice. Consequently,                           Technology & Concepts, Forchheim, Germany (TM); Cambridge
+
+we can conclude that the AI system is as good as an average                                Breast Unit and NIHR Biomedical Research Unit, Cambridge
+
+screening radiologist.                                                                     University       Hospitals       NHS      Foundation        Trust,     Cambridge
+
+    AI that functions at the level of an expert radiologist for                            Biomedical Campus, Cambridge, UK (MGW); Unilabs Breast
+
+breast cancer detection in DM images might herald a change in                              Center,     Ska˚ne     University       Hospital,     Malmo¨,      Sweden       (IA);
+
+the breast health-care workfl
+
+END OF PAGE:
+
+                                                             17. Trister AD, Buist DSM, Lee CI. Will machine learning tip the balance in breast
+Complutense         de    Madrid,       Madrid,      Spain     (MC);     Siemens               cancer screening? JAMA Oncol. 2017;3(11):1463–1464.
+
+Healthcare       GmbH,       Diagnostic        Imaging,      X-Ray      Products,
+ARTICLE INACTIVE
+ARTICLE Downloaded from academic.oup.com/jnci/article/111/9/916/5307077 by INACTIVE user on 26 November 2026
+
+
+============================================================
+PAGE 7
+CHARACTERS: 6719
+============================================================
+
+START OF PAGE:
+
+   922    |   JNCI J Natl Cancer Inst, 2019, Vol. 111, No. 9
+
+
+
+18. Becker AS, Marcon M, Ghafoor S, Wurnig MC, Frauenfelder T, Boss A. Deep        33. Perry N, Broeders M, de Wolf C, Tornberg S, Holland R, von Karsa L. European
+   learning in mammography: diagnostic accuracy of a multipurpose image                guidelines for quality assurance in breast cancer screening and diagnosis.
+   analysis software in the detection of breast cancer. Invest Radiol. 2017;52(7):     Fourth edition—summary document. Ann Oncol. 2007;19(4):614–622.
+   434–440.                                                                        34. Blackwelder WC. “Proving the null hypothesis” in clinical trials. Control Clin
+19. Kooi T, Litjens G, van Ginneken B, et al. Large scale deep learning for com-       Trials. 1982;3(4):345–353.
+   puter aided detection of mammographic lesions. Med Image Anal. 2017;35:         35. Chen W, Petrick NA, Sahiner B. Hypothesis testing in noninferiority and
+   303–312.         
+
+END OF PAGE:
+
+iol. 2018;28:1938–1948.                                 49. Huynh    PT,Jarolimek   AM,   Daye  S.  The  false-negative  mammogram.
+32. Clauser P, Baltzer P, Kapetas P, et al. Synthetic 2D mammography can replace       Radiographics. 1998;18(5):1137–1154. quiz 1243-1134.
+   digital mammography as an adjunct to wide-angle digital breast tomosyn-
+   thesis. Invest Radiol. 2019;54(2):83–88.
+ARTICLE
+Downloaded from academic.oup.com/jnci/article/111/9/916/5307077 by INACTIVE user on 26 November 2026
