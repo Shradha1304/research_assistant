@@ -1,0 +1,293 @@
+[
+    {
+        "chunk_id": "page3_dataset_A",
+        "content": "Dataset: A\nReference: Wallis et al., 2012 (25)\nReading country: Sweden, UK\nVendor: GE Sectra +\nCase set population: 40–80 (avg. = 56) y old Screening (n = 86) clinical (n = 43) only BI-RADS density\nExam type: Bilateral no priors > 2\nTotal exams: 129\nCancer: 40\nBenign lesions: 23\nNormal: 66\nRadiologists: 14\nExperience: 3–25 (avg. = 10)\nScore scale: BI-RADS",
+        "metadata": {
+            "source_file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+            "page": 3,
+            "table_title": "Details of each dataset collected for this study",
+            "dataset": "A",
+            "content_type": "table_row",
+            "review_required": true,
+            "review_fields": [
+                "Case set population",
+                "Exam type"
+            ]
+        },
+        "fields": {
+            "Dataset": "A",
+            "Reference": "Wallis et al., 2012 (25)",
+            "Reading country": "Sweden, UK",
+            "Vendor": "GE Sectra +",
+            "Case set population": "40–80 (avg. = 56) y old Screening (n = 86) clinical (n = 43) only BI-RADS density",
+            "Exam type": "Bilateral no priors > 2",
+            "Total exams": "129",
+            "Cancer": "40",
+            "Benign lesions": "23",
+            "Normal": "66",
+            "Radiologists": "14",
+            "Experience": "3–25 (avg. = 10)",
+            "Score scale": "BI-RADS"
+        }
+    },
+    {
+        "chunk_id": "page3_dataset_B",
+        "content": "Dataset: B\nReference: Visser et al., 2012, (26)\nReading country: Netherlands\nVendor: GE\nCase set population: 51–86 (avg. 60) y old = Screening\nExam type: Bilateral + priors\nTotal exams: 263\nCancer: 43\nBenign lesions: 110\nNormal: 110\nRadiologists: 6\nExperience: 1–34\nScore scale: PoM†",
+        "metadata": {
+            "source_file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+            "page": 3,
+            "table_title": "Details of each dataset collected for this study",
+            "dataset": "B",
+            "content_type": "table_row",
+            "review_required": true,
+            "review_fields": [
+                "Case set population"
+            ]
+        },
+        "fields": {
+            "Dataset": "B",
+            "Reference": "Visser et al., 2012, (26)",
+            "Reading country": "Netherlands",
+            "Vendor": "GE",
+            "Case set population": "51–86 (avg. 60) y old = Screening",
+            "Exam type": "Bilateral + priors",
+            "Total exams": "263",
+            "Cancer": "43",
+            "Benign lesions": "110",
+            "Normal": "110",
+            "Radiologists": "6",
+            "Experience": "1–34",
+            "Score scale": "PoM†"
+        }
+    },
+    {
+        "chunk_id": "page3_dataset_C",
+        "content": "Dataset: C\nReference: Hupse et al., 2013 (27)\nReading country: Netherlands\nVendor: Hologic\nCase set population: 50–74 y old Screening\nExam type: Bilateral priors +\nTotal exams: 199\nCancer: 79\nBenign lesions: 20\nNormal: 100\nRadiologists: 9\nExperience: 1–24 (avg. = 14)\nScore scale: PoM‡",
+        "metadata": {
+            "source_file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+            "page": 3,
+            "table_title": "Details of each dataset collected for this study",
+            "dataset": "C",
+            "content_type": "table_row",
+            "review_required": true,
+            "review_fields": [
+                "Exam type"
+            ]
+        },
+        "fields": {
+            "Dataset": "C",
+            "Reference": "Hupse et al., 2013 (27)",
+            "Reading country": "Netherlands",
+            "Vendor": "Hologic",
+            "Case set population": "50–74 y old Screening",
+            "Exam type": "Bilateral priors +",
+            "Total exams": "199",
+            "Cancer": "79",
+            "Benign lesions": "20",
+            "Normal": "100",
+            "Radiologists": "9",
+            "Experience": "1–24 (avg. = 14)",
+            "Score scale": "PoM‡"
+        }
+    },
+    {
+        "chunk_id": "page3_dataset_D",
+        "content": "Dataset: D\nReference: Gennaro et al., 2013 (28)\nReading country: Italy\nVendor: GE\nCase set population: >40 y old Clinical\nExam type: Unilateral priors +\nTotal exams: 469\nCancer: 68\nBenign lesions: 200\nNormal: 201\nRadiologists: 6\nExperience: 5–30\nScore scale: BI-RADS",
+        "metadata": {
+            "source_file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+            "page": 3,
+            "table_title": "Details of each dataset collected for this study",
+            "dataset": "D",
+            "content_type": "table_row",
+            "review_required": false,
+            "review_fields": []
+        },
+        "fields": {
+            "Dataset": "D",
+            "Reference": "Gennaro et al., 2013 (28)",
+            "Reading country": "Italy",
+            "Vendor": "GE",
+            "Case set population": ">40 y old Clinical",
+            "Exam type": "Unilateral priors +",
+            "Total exams": "469",
+            "Cancer": "68",
+            "Benign lesions": "200",
+            "Normal": "201",
+            "Radiologists": "6",
+            "Experience": "5–30",
+            "Score scale": "BI-RADS"
+        }
+    },
+    {
+        "chunk_id": "page3_dataset_E1",
+        "content": "Dataset: E1\nReference: Siemens Medical Solutions, 2015 (29)\nReading country: US\nVendor: GE Siemens Hologic\nCase set population: >40 y old Screening + clinical\nExam type: Bilateral no priors\nTotal exams: 298¶\nCancer: 49\nBenign lesions: 84\nNormal: 165\nRadiologists: 22\nExperience: > 5\nScore scale: PoM BI-RADS",
+        "metadata": {
+            "source_file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+            "page": 3,
+            "table_title": "Details of each dataset collected for this study",
+            "dataset": "E1",
+            "content_type": "table_row",
+            "review_required": false,
+            "review_fields": []
+        },
+        "fields": {
+            "Dataset": "E1",
+            "Reference": "Siemens Medical Solutions, 2015 (29)",
+            "Reading country": "US",
+            "Vendor": "GE Siemens Hologic",
+            "Case set population": ">40 y old Screening + clinical",
+            "Exam type": "Bilateral no priors",
+            "Total exams": "298¶",
+            "Cancer": "49",
+            "Benign lesions": "84",
+            "Normal": "165",
+            "Radiologists": "22",
+            "Experience": "> 5",
+            "Score scale": "PoM BI-RADS"
+        }
+    },
+    {
+        "chunk_id": "page3_dataset_E2",
+        "content": "Dataset: E2\nReference: Siemens Medical Solutions, 2015 (29)\nReading country: US\nVendor: GE Siemens Hologic\nCase set population: >40 y old Screening + clinical\nExam type: Bilateral no priors\nTotal exams: 326¶\nCancer: 104\nBenign lesions: 79\nNormal: 143\nRadiologists: 31\nExperience: > 5\nScore scale: PoM BI-RADS",
+        "metadata": {
+            "source_file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+            "page": 3,
+            "table_title": "Details of each dataset collected for this study",
+            "dataset": "E2",
+            "content_type": "table_row",
+            "review_required": false,
+            "review_fields": []
+        },
+        "fields": {
+            "Dataset": "E2",
+            "Reference": "Siemens Medical Solutions, 2015 (29)",
+            "Reading country": "US",
+            "Vendor": "GE Siemens Hologic",
+            "Case set population": ">40 y old Screening + clinical",
+            "Exam type": "Bilateral no priors",
+            "Total exams": "326¶",
+            "Cancer": "104",
+            "Benign lesions": "79",
+            "Normal": "143",
+            "Radiologists": "31",
+            "Experience": "> 5",
+            "Score scale": "PoM BI-RADS"
+        }
+    },
+    {
+        "chunk_id": "page3_dataset_F",
+        "content": "Dataset: F\nReference: Garayoa et al., 2018 (30)\nReading country: Spain\nVendor: Hologic +\nCase set population: 34–92 (avg. = 55) y old Screening clinical\nExam type: Unilateral no priors\nTotal exams: 585\nCancer: 113\nBenign lesions: 160\nNormal: 313\nRadiologists: 3\nExperience: 10–20\nScore scale: BI-RADS",
+        "metadata": {
+            "source_file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+            "page": 3,
+            "table_title": "Details of each dataset collected for this study",
+            "dataset": "F",
+            "content_type": "table_row",
+            "review_required": true,
+            "review_fields": [
+                "Vendor"
+            ]
+        },
+        "fields": {
+            "Dataset": "F",
+            "Reference": "Garayoa et al., 2018 (30)",
+            "Reading country": "Spain",
+            "Vendor": "Hologic +",
+            "Case set population": "34–92 (avg. = 55) y old Screening clinical",
+            "Exam type": "Unilateral no priors",
+            "Total exams": "585",
+            "Cancer": "113",
+            "Benign lesions": "160",
+            "Normal": "313",
+            "Radiologists": "3",
+            "Experience": "10–20",
+            "Score scale": "BI-RADS"
+        }
+    },
+    {
+        "chunk_id": "page3_dataset_G",
+        "content": "Dataset: G\nReference: Rodriguez-Ruiz et al., 2018 (31)\nReading country: Netherlands Sweden\nVendor: Siemens +\nCase set population: 30–88 (avg. = 52) y old Screening (n = 60) clinical (n = 121)\nExam type: Unilateral no priors\nTotal exams: 179\nCancer: 75\nBenign lesions: 49\nNormal: 55\nRadiologists: 6\nExperience: 3-44 (avg. = 22)\nScore scale: PoM BI-RADS",
+        "metadata": {
+            "source_file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+            "page": 3,
+            "table_title": "Details of each dataset collected for this study",
+            "dataset": "G",
+            "content_type": "table_row",
+            "review_required": true,
+            "review_fields": [
+                "Vendor"
+            ]
+        },
+        "fields": {
+            "Dataset": "G",
+            "Reference": "Rodriguez-Ruiz et al., 2018 (31)",
+            "Reading country": "Netherlands Sweden",
+            "Vendor": "Siemens +",
+            "Case set population": "30–88 (avg. = 52) y old Screening (n = 60) clinical (n = 121)",
+            "Exam type": "Unilateral no priors",
+            "Total exams": "179",
+            "Cancer": "75",
+            "Benign lesions": "49",
+            "Normal": "55",
+            "Radiologists": "6",
+            "Experience": "3-44 (avg. = 22)",
+            "Score scale": "PoM BI-RADS"
+        }
+    },
+    {
+        "chunk_id": "page3_dataset_H",
+        "content": "Dataset: H\nReference: Clauser et al., 2018, (32)\nReading country: Austria\nVendor: Siemens +\nCase set population: 36–84 (avg. 56) y old = Screening clinical\nExam type: Bilateral no priors\nTotal exams: 204\nCancer: 82\nBenign lesions: 43\nNormal: 80\nRadiologists: 4\nExperience: > 5\nScore scale: BI-RADS",
+        "metadata": {
+            "source_file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+            "page": 3,
+            "table_title": "Details of each dataset collected for this study",
+            "dataset": "H",
+            "content_type": "table_row",
+            "review_required": true,
+            "review_fields": [
+                "Vendor"
+            ]
+        },
+        "fields": {
+            "Dataset": "H",
+            "Reference": "Clauser et al., 2018, (32)",
+            "Reading country": "Austria",
+            "Vendor": "Siemens +",
+            "Case set population": "36–84 (avg. 56) y old = Screening clinical",
+            "Exam type": "Bilateral no priors",
+            "Total exams": "204",
+            "Cancer": "82",
+            "Benign lesions": "43",
+            "Normal": "80",
+            "Radiologists": "4",
+            "Experience": "> 5",
+            "Score scale": "BI-RADS"
+        }
+    },
+    {
+        "chunk_id": "page3_dataset_Total",
+        "content": "Dataset: Total\nReading country: 7 countries\nVendor: 4 vendors —\nExam type: —\nTotal exams: 2652\nCancer: 653 (24.6%)\nBenign lesions: 768 (29.0%)\nNormal: 1233 (46.4%)\nRadiologists: 101\nExperience: —\nScore scale: —",
+        "metadata": {
+            "source_file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+            "page": 3,
+            "table_title": "Details of each dataset collected for this study",
+            "dataset": "Total",
+            "content_type": "table_row",
+            "review_required": false,
+            "review_fields": []
+        },
+        "fields": {
+            "Dataset": "Total —",
+            "Reading country": "7 countries",
+            "Vendor": "4 vendors —",
+            "Exam type": "—",
+            "Total exams": "2652",
+            "Cancer": "653 (24.6%)",
+            "Benign lesions": "768 (29.0%)",
+            "Normal": "1233 (46.4%)",
+            "Radiologists": "101",
+            "Experience": "—",
+            "Score scale": "—"
+        }
+    }
+]

@@ -64,4 +64,18 @@ for column in ["left", "right"]:
         print(f"Vertical gap: {vertical_gap:.2f} points")
 
 
+if i + 1 in [3, 5, 8]:
+
+    print("\n***** LARGE GAP INVESTIGATION *****")
+
+    print("Current block:")
+    print(current["text"])
+
+    print("\nFollowing block:")
+    print(following["text"])
+
+    print("\nCurrent bottom:", current_bottom)
+    print("Next top:", next_top)
+    print("Gap:", vertical_gap)
+
 doc.close()

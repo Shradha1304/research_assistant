@@ -1,0 +1,1021 @@
+{
+    "document": {
+        "source_file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+        "page": 3,
+        "table_title": "Details of each dataset collected for this study"
+    },
+    "validation_metadata": {
+        "validation_method": "Rule-based validation with explicit manual corrections",
+        "manual_corrections": [],
+        "review_required": {
+            "A": [
+                "Case set population",
+                "Exam type"
+            ],
+            "B": [
+                "Case set population"
+            ],
+            "C": [
+                "Exam type"
+            ],
+            "F": [
+                "Vendor"
+            ],
+            "G": [
+                "Vendor"
+            ],
+            "H": [
+                "Vendor"
+            ]
+        },
+        "cross_checked_columns": [
+            "Benign lesions",
+            "Cancer",
+            "Normal",
+            "Radiologists",
+            "Total exams"
+        ]
+    },
+    "records": [
+        {
+            "dataset": "A",
+            "source": {
+                "file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+                "page": 3,
+                "table_title": "Details of each dataset collected for this study"
+            },
+            "row_coordinates": {
+                "band_start": 169.78,
+                "band_end": 209.74
+            },
+            "cells": {
+                "Dataset": {
+                    "value": "A",
+                    "raw_extracted_value": "A",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reference": {
+                    "value": "Wallis et al., 2012 (25)",
+                    "raw_extracted_value": "Wallis et al., 2012 (25)",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reading country": {
+                    "value": "Sweden, UK",
+                    "raw_extracted_value": "Sweden, UK",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Vendor": {
+                    "value": "GE Sectra +",
+                    "raw_extracted_value": "GE Sectra +",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Case set population": {
+                    "value": "40–80 (avg. = 56) y old Screening (n = 86) clinical (n = 43) only BI-RADS density",
+                    "raw_extracted_value": "40–80 (avg. = 56) y old Screening (n = 86) clinical (n = 43) only BI-RADS density",
+                    "validation_status": "needs_review",
+                    "review_note": "Check placement of the BI-RADS density condition."
+                },
+                "Exam type": {
+                    "value": "Bilateral no priors > 2",
+                    "raw_extracted_value": "Bilateral no priors > 2",
+                    "validation_status": "needs_review",
+                    "review_note": "Check whether the BI-RADS density condition belongs in this cell."
+                },
+                "Total exams": {
+                    "value": "129",
+                    "raw_extracted_value": "129",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Cancer": {
+                    "value": "40",
+                    "raw_extracted_value": "40",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Benign lesions": {
+                    "value": "23",
+                    "raw_extracted_value": "23",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Normal": {
+                    "value": "66",
+                    "raw_extracted_value": "66",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Radiologists": {
+                    "value": "14",
+                    "raw_extracted_value": "14",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Experience": {
+                    "value": "3–25 (avg. = 10)",
+                    "raw_extracted_value": "3–25 (avg. = 10)",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Score scale": {
+                    "value": "BI-RADS",
+                    "raw_extracted_value": "BI-RADS",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Unassigned": {
+                    "value": "",
+                    "raw_extracted_value": "",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                }
+            }
+        },
+        {
+            "dataset": "B",
+            "source": {
+                "file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+                "page": 3,
+                "table_title": "Details of each dataset collected for this study"
+            },
+            "row_coordinates": {
+                "band_start": 209.74,
+                "band_end": 229.76
+            },
+            "cells": {
+                "Dataset": {
+                    "value": "B",
+                    "raw_extracted_value": "B",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reference": {
+                    "value": "Visser et al., 2012, (26)",
+                    "raw_extracted_value": "Visser et al., 2012, (26)",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reading country": {
+                    "value": "Netherlands",
+                    "raw_extracted_value": "Netherlands",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Vendor": {
+                    "value": "GE",
+                    "raw_extracted_value": "GE",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Case set population": {
+                    "value": "51–86 (avg. 60) y old = Screening",
+                    "raw_extracted_value": "51–86 (avg. 60) y old = Screening",
+                    "validation_status": "needs_review",
+                    "review_note": "Verify the separator between patient age and screening information."
+                },
+                "Exam type": {
+                    "value": "Bilateral + priors",
+                    "raw_extracted_value": "Bilateral + priors",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Total exams": {
+                    "value": "263",
+                    "raw_extracted_value": "263",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Cancer": {
+                    "value": "43",
+                    "raw_extracted_value": "43",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Benign lesions": {
+                    "value": "110",
+                    "raw_extracted_value": "110",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Normal": {
+                    "value": "110",
+                    "raw_extracted_value": "110",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Radiologists": {
+                    "value": "6",
+                    "raw_extracted_value": "6",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Experience": {
+                    "value": "1–34",
+                    "raw_extracted_value": "1–34",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Score scale": {
+                    "value": "PoM†",
+                    "raw_extracted_value": "PoM†",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Unassigned": {
+                    "value": "",
+                    "raw_extracted_value": "",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                }
+            }
+        },
+        {
+            "dataset": "C",
+            "source": {
+                "file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+                "page": 3,
+                "table_title": "Details of each dataset collected for this study"
+            },
+            "row_coordinates": {
+                "band_start": 229.76,
+                "band_end": 249.77
+            },
+            "cells": {
+                "Dataset": {
+                    "value": "C",
+                    "raw_extracted_value": "C",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reference": {
+                    "value": "Hupse et al., 2013 (27)",
+                    "raw_extracted_value": "Hupse et al., 2013 (27)",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reading country": {
+                    "value": "Netherlands",
+                    "raw_extracted_value": "Netherlands",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Vendor": {
+                    "value": "Hologic",
+                    "raw_extracted_value": "Hologic",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Case set population": {
+                    "value": "50–74 y old Screening",
+                    "raw_extracted_value": "50–74 y old Screening",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Exam type": {
+                    "value": "Bilateral priors +",
+                    "raw_extracted_value": "Bilateral priors +",
+                    "validation_status": "needs_review",
+                    "review_note": "Verify the ordering of priors and the plus symbol."
+                },
+                "Total exams": {
+                    "value": "199",
+                    "raw_extracted_value": "199",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Cancer": {
+                    "value": "79",
+                    "raw_extracted_value": "79",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Benign lesions": {
+                    "value": "20",
+                    "raw_extracted_value": "20",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Normal": {
+                    "value": "100",
+                    "raw_extracted_value": "100",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Radiologists": {
+                    "value": "9",
+                    "raw_extracted_value": "9",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Experience": {
+                    "value": "1–24 (avg. = 14)",
+                    "raw_extracted_value": "1–24 (avg. = 14)",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Score scale": {
+                    "value": "PoM‡",
+                    "raw_extracted_value": "PoM‡",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Unassigned": {
+                    "value": "",
+                    "raw_extracted_value": "",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                }
+            }
+        },
+        {
+            "dataset": "D",
+            "source": {
+                "file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+                "page": 3,
+                "table_title": "Details of each dataset collected for this study"
+            },
+            "row_coordinates": {
+                "band_start": 249.77,
+                "band_end": 269.73
+            },
+            "cells": {
+                "Dataset": {
+                    "value": "D",
+                    "raw_extracted_value": "D",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reference": {
+                    "value": "Gennaro et al., 2013 (28)",
+                    "raw_extracted_value": "Gennaro et al., 2013 (28)",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reading country": {
+                    "value": "Italy",
+                    "raw_extracted_value": "Italy",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Vendor": {
+                    "value": "GE",
+                    "raw_extracted_value": "GE",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Case set population": {
+                    "value": ">40 y old Clinical",
+                    "raw_extracted_value": ">40 y old Clinical",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Exam type": {
+                    "value": "Unilateral priors +",
+                    "raw_extracted_value": "Unilateral priors +",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Total exams": {
+                    "value": "469",
+                    "raw_extracted_value": "469",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Cancer": {
+                    "value": "68",
+                    "raw_extracted_value": "68",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Benign lesions": {
+                    "value": "200",
+                    "raw_extracted_value": "200",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Normal": {
+                    "value": "201",
+                    "raw_extracted_value": "201",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Radiologists": {
+                    "value": "6",
+                    "raw_extracted_value": "6",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Experience": {
+                    "value": "5–30",
+                    "raw_extracted_value": "5–30",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Score scale": {
+                    "value": "BI-RADS",
+                    "raw_extracted_value": "BI-RADS",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Unassigned": {
+                    "value": "",
+                    "raw_extracted_value": "",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                }
+            }
+        },
+        {
+            "dataset": "E1",
+            "source": {
+                "file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+                "page": 3,
+                "table_title": "Details of each dataset collected for this study"
+            },
+            "row_coordinates": {
+                "band_start": 269.73,
+                "band_end": 299.77
+            },
+            "cells": {
+                "Dataset": {
+                    "value": "E1",
+                    "raw_extracted_value": "E1",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reference": {
+                    "value": "Siemens Medical Solutions, 2015 (29)",
+                    "raw_extracted_value": "Siemens Medical Solutions, 2015 (29)",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reading country": {
+                    "value": "US",
+                    "raw_extracted_value": "US",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Vendor": {
+                    "value": "GE Siemens Hologic",
+                    "raw_extracted_value": "GE Siemens Hologic",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Case set population": {
+                    "value": ">40 y old Screening + clinical",
+                    "raw_extracted_value": ">40 y old Screening + clinical",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Exam type": {
+                    "value": "Bilateral no priors",
+                    "raw_extracted_value": "Bilateral no priors",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Total exams": {
+                    "value": "298¶",
+                    "raw_extracted_value": "298¶",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Cancer": {
+                    "value": "49",
+                    "raw_extracted_value": "49",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Benign lesions": {
+                    "value": "84",
+                    "raw_extracted_value": "84",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Normal": {
+                    "value": "165",
+                    "raw_extracted_value": "165",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Radiologists": {
+                    "value": "22",
+                    "raw_extracted_value": "22",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Experience": {
+                    "value": "> 5",
+                    "raw_extracted_value": "> 5",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Score scale": {
+                    "value": "PoM BI-RADS",
+                    "raw_extracted_value": "PoM BI-RADS",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Unassigned": {
+                    "value": "",
+                    "raw_extracted_value": "",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                }
+            }
+        },
+        {
+            "dataset": "E2",
+            "source": {
+                "file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+                "page": 3,
+                "table_title": "Details of each dataset collected for this study"
+            },
+            "row_coordinates": {
+                "band_start": 299.77,
+                "band_end": 329.76
+            },
+            "cells": {
+                "Dataset": {
+                    "value": "E2",
+                    "raw_extracted_value": "E2",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reference": {
+                    "value": "Siemens Medical Solutions, 2015 (29)",
+                    "raw_extracted_value": "Siemens Medical Solutions, 2015 (29)",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reading country": {
+                    "value": "US",
+                    "raw_extracted_value": "US",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Vendor": {
+                    "value": "GE Siemens Hologic",
+                    "raw_extracted_value": "GE Siemens Hologic",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Case set population": {
+                    "value": ">40 y old Screening + clinical",
+                    "raw_extracted_value": ">40 y old Screening + clinical",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Exam type": {
+                    "value": "Bilateral no priors",
+                    "raw_extracted_value": "Bilateral no priors",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Total exams": {
+                    "value": "326¶",
+                    "raw_extracted_value": "326¶",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Cancer": {
+                    "value": "104",
+                    "raw_extracted_value": "104",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Benign lesions": {
+                    "value": "79",
+                    "raw_extracted_value": "79",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Normal": {
+                    "value": "143",
+                    "raw_extracted_value": "143",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Radiologists": {
+                    "value": "31",
+                    "raw_extracted_value": "31",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Experience": {
+                    "value": "> 5",
+                    "raw_extracted_value": "> 5",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Score scale": {
+                    "value": "PoM BI-RADS",
+                    "raw_extracted_value": "PoM BI-RADS",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Unassigned": {
+                    "value": "",
+                    "raw_extracted_value": "",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                }
+            }
+        },
+        {
+            "dataset": "F",
+            "source": {
+                "file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+                "page": 3,
+                "table_title": "Details of each dataset collected for this study"
+            },
+            "row_coordinates": {
+                "band_start": 329.76,
+                "band_end": 359.75
+            },
+            "cells": {
+                "Dataset": {
+                    "value": "F",
+                    "raw_extracted_value": "F",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reference": {
+                    "value": "Garayoa et al., 2018 (30)",
+                    "raw_extracted_value": "Garayoa et al., 2018 (30)",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reading country": {
+                    "value": "Spain",
+                    "raw_extracted_value": "Spain",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Vendor": {
+                    "value": "Hologic +",
+                    "raw_extracted_value": "Hologic +",
+                    "validation_status": "needs_review",
+                    "review_note": "Verify the trailing plus symbol against the PDF."
+                },
+                "Case set population": {
+                    "value": "34–92 (avg. = 55) y old Screening clinical",
+                    "raw_extracted_value": "34–92 (avg. = 55) y old Screening clinical",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Exam type": {
+                    "value": "Unilateral no priors",
+                    "raw_extracted_value": "Unilateral no priors",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Total exams": {
+                    "value": "585",
+                    "raw_extracted_value": "585",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Cancer": {
+                    "value": "113",
+                    "raw_extracted_value": "113",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Benign lesions": {
+                    "value": "160",
+                    "raw_extracted_value": "160",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Normal": {
+                    "value": "313",
+                    "raw_extracted_value": "313",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Radiologists": {
+                    "value": "3",
+                    "raw_extracted_value": "3",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Experience": {
+                    "value": "10–20",
+                    "raw_extracted_value": "10–20",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Score scale": {
+                    "value": "BI-RADS",
+                    "raw_extracted_value": "BI-RADS",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Unassigned": {
+                    "value": "",
+                    "raw_extracted_value": "",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                }
+            }
+        },
+        {
+            "dataset": "G",
+            "source": {
+                "file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+                "page": 3,
+                "table_title": "Details of each dataset collected for this study"
+            },
+            "row_coordinates": {
+                "band_start": 359.75,
+                "band_end": 389.74
+            },
+            "cells": {
+                "Dataset": {
+                    "value": "G",
+                    "raw_extracted_value": "G",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reference": {
+                    "value": "Rodriguez-Ruiz et al., 2018 (31)",
+                    "raw_extracted_value": "Rodriguez-Ruiz et al., 2018 (31)",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reading country": {
+                    "value": "Netherlands Sweden",
+                    "raw_extracted_value": "Netherlands Sweden",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Vendor": {
+                    "value": "Siemens +",
+                    "raw_extracted_value": "Siemens +",
+                    "validation_status": "needs_review",
+                    "review_note": "Verify the trailing plus symbol against the PDF."
+                },
+                "Case set population": {
+                    "value": "30–88 (avg. = 52) y old Screening (n = 60) clinical (n = 121)",
+                    "raw_extracted_value": "30–88 (avg. = 52) y old Screening (n = 60) clinical (n = 121)",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Exam type": {
+                    "value": "Unilateral no priors",
+                    "raw_extracted_value": "Unilateral no priors",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Total exams": {
+                    "value": "179",
+                    "raw_extracted_value": "179",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Cancer": {
+                    "value": "75",
+                    "raw_extracted_value": "75",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Benign lesions": {
+                    "value": "49",
+                    "raw_extracted_value": "49",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Normal": {
+                    "value": "55",
+                    "raw_extracted_value": "55",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Radiologists": {
+                    "value": "6",
+                    "raw_extracted_value": "6",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Experience": {
+                    "value": "3-44 (avg. = 22)",
+                    "raw_extracted_value": "3-44 (avg. = 22)",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Score scale": {
+                    "value": "PoM BI-RADS",
+                    "raw_extracted_value": "PoM BI-RADS",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Unassigned": {
+                    "value": "",
+                    "raw_extracted_value": "",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                }
+            }
+        },
+        {
+            "dataset": "H",
+            "source": {
+                "file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+                "page": 3,
+                "table_title": "Details of each dataset collected for this study"
+            },
+            "row_coordinates": {
+                "band_start": 389.74,
+                "band_end": 419.73
+            },
+            "cells": {
+                "Dataset": {
+                    "value": "H",
+                    "raw_extracted_value": "H",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reference": {
+                    "value": "Clauser et al., 2018, (32)",
+                    "raw_extracted_value": "Clauser et al., 2018, (32)",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reading country": {
+                    "value": "Austria",
+                    "raw_extracted_value": "Austria",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Vendor": {
+                    "value": "Siemens +",
+                    "raw_extracted_value": "Siemens +",
+                    "validation_status": "needs_review",
+                    "review_note": "Verify the trailing plus symbol against the PDF."
+                },
+                "Case set population": {
+                    "value": "36–84 (avg. 56) y old = Screening clinical",
+                    "raw_extracted_value": "36–84 (avg. 56) y old = Screening clinical",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Exam type": {
+                    "value": "Bilateral no priors",
+                    "raw_extracted_value": "Bilateral no priors",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Total exams": {
+                    "value": "204",
+                    "raw_extracted_value": "204",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Cancer": {
+                    "value": "82",
+                    "raw_extracted_value": "82",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Benign lesions": {
+                    "value": "43",
+                    "raw_extracted_value": "43",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Normal": {
+                    "value": "80",
+                    "raw_extracted_value": "80",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Radiologists": {
+                    "value": "4",
+                    "raw_extracted_value": "4",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Experience": {
+                    "value": "> 5",
+                    "raw_extracted_value": "> 5",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Score scale": {
+                    "value": "BI-RADS",
+                    "raw_extracted_value": "BI-RADS",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Unassigned": {
+                    "value": "",
+                    "raw_extracted_value": "",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                }
+            }
+        },
+        {
+            "dataset": "Total",
+            "source": {
+                "file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+                "page": 3,
+                "table_title": "Details of each dataset collected for this study"
+            },
+            "row_coordinates": {
+                "band_start": 419.73,
+                "band_end": 435.0
+            },
+            "cells": {
+                "Dataset": {
+                    "value": "Total —",
+                    "raw_extracted_value": "Total —",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reference": {
+                    "value": "",
+                    "raw_extracted_value": "",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Reading country": {
+                    "value": "7 countries",
+                    "raw_extracted_value": "7 countries",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Vendor": {
+                    "value": "4 vendors —",
+                    "raw_extracted_value": "4 vendors —",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Case set population": {
+                    "value": "",
+                    "raw_extracted_value": "",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Exam type": {
+                    "value": "—",
+                    "raw_extracted_value": "—",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Total exams": {
+                    "value": "2652",
+                    "raw_extracted_value": "2652",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Cancer": {
+                    "value": "653 (24.6%)",
+                    "raw_extracted_value": "653 (24.6%)",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Benign lesions": {
+                    "value": "768 (29.0%)",
+                    "raw_extracted_value": "768 (29.0%)",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Normal": {
+                    "value": "1233 (46.4%)",
+                    "raw_extracted_value": "1233 (46.4%)",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Radiologists": {
+                    "value": "101",
+                    "raw_extracted_value": "101",
+                    "validation_status": "cross_checked",
+                    "review_note": null
+                },
+                "Experience": {
+                    "value": "—",
+                    "raw_extracted_value": "—",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Score scale": {
+                    "value": "—",
+                    "raw_extracted_value": "—",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                },
+                "Unassigned": {
+                    "value": "",
+                    "raw_extracted_value": "",
+                    "validation_status": "extracted_pending_review",
+                    "review_note": null
+                }
+            }
+        }
+    ]
+}
