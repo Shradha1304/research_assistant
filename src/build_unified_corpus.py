@@ -77,20 +77,21 @@ def is_useful_block(text):
     return True
 
 
+
 # ==================================================
 # 3. EXTRACT NORMAL TEXT FROM PDF
 # ==================================================
 
 def extract_page_text(page, page_number):
     """
-    Extract horizontal text blocks.
+    Extract horizontal text blocks in their original
+    extraction order.
 
-    Exclude rotated text from page 3 because that page
-    contains the separately reconstructed table.
+    Rotated text on page 3 is excluded because its
+    table has already been reconstructed separately.
     """
 
     page_data = page.get_text("dict")
-
     extracted_blocks = []
 
     for block in page_data["blocks"]:
@@ -123,25 +124,84 @@ def extract_page_text(page, page_number):
         if block_lines:
 
             block_text = " ".join(block_lines)
-
             block_text = clean_text(block_text)
 
-            if is_useful_block(block_text):
+            # Do not filter short blocks yet.
+            # A short block may be part of a larger paragraph.
+            if block_text:
                 extracted_blocks.append(block_text)
 
     return extracted_blocks
 
 
 # ==================================================
-# 4. SPLIT TEXT INTO OVERLAPPING CHUNKS
+# 4. RECONSTRUCT PARAGRAPHS
 # ==================================================
+
+def combine_blocks_into_paragraphs(blocks):
+    """
+    Join PDF blocks that appear to be fragments
+    of the same paragraph.
+
+    A block ending without sentence punctuation is
+    treated as a possible continuation.
+    """
+
+    paragraphs = []
+    current_paragraph = ""
+
+    for block in blocks:
+
+        block = clean_text(block)
+
+        if not block:
+            continue
+
+        if not current_paragraph:
+            current_paragraph = block
+            continue
+
+        previous_ends_sentence = bool(
+            re.search(r'[.!?]["\')\]]?$', current_paragraph)
+        )
+
+        # Join blocks when the previous block appears
+        # to end mid-sentence.
+        if not previous_ends_sentence:
+
+            # Repair words split by PDF line hyphenation.
+            if current_paragraph.endswith("-"):
+                current_paragraph = (
+                    current_paragraph[:-1] + block
+                )
+            else:
+                current_paragraph += " " + block
+
+        else:
+            paragraphs.append(current_paragraph)
+            current_paragraph = block
+
+    if current_paragraph:
+        paragraphs.append(current_paragraph)
+
+    return [
+        paragraph
+        for paragraph in paragraphs
+        if is_useful_block(paragraph)
+    ]
+
+
+# ==================================================
+# 5. SPLIT PARAGRAPHS INTO OVERLAPPING CHUNKS
+# ==================================================
+
 
 def split_into_chunks(text, chunk_size, overlap):
     """
-    Split text into chunks.
+    Create chunks using sentence boundaries.
 
-    Prefer sentence boundaries, then word boundaries.
-    Maintain overlap between consecutive chunks.
+    Overlap is added using complete sentences rather
+    than arbitrary character slices.
     """
 
     text = clean_text(text)
@@ -149,63 +209,122 @@ def split_into_chunks(text, chunk_size, overlap):
     if not text:
         return []
 
-    if len(text) <= chunk_size:
-        return [text]
+    sentences = re.split(
+        r'(?<=[.!?])\s+',
+        text
+    )
 
-    chunks = []
+    # Split unusually long sentences into smaller pieces.
+    atomic_units = []
 
-    start = 0
+    for sentence in sentences:
 
-    while start < len(text):
+        sentence = sentence.strip()
 
-        end = min(
-            start + chunk_size,
-            len(text)
-        )
+        if not sentence:
+            continue
 
-        if end < len(text):
+        if len(sentence) > chunk_size:
 
-            # Prefer a sentence boundary.
-            sentence_end = text.rfind(
-                ". ",
-                start,
-                end
+            atomic_units.extend(
+                split_long_sentence(
+                    sentence,
+                    chunk_size,
+                    overlap
+                )
             )
 
-            if sentence_end > start + chunk_size * 0.5:
+        else:
+            atomic_units.append(sentence)
 
-                end = sentence_end + 1
+    chunks = []
+    current_units = []
+    current_length = 0
 
-            else:
+    for unit in atomic_units:
 
-                # Otherwise use a word boundary.
-                word_end = text.rfind(
-                    " ",
-                    start,
-                    end
+        additional_length = (
+            len(unit) + 1 if current_units else len(unit)
+        )
+
+        if current_length + additional_length <= chunk_size:
+
+            current_units.append(unit)
+            current_length += additional_length
+
+        else:
+
+            if current_units:
+                chunks.append(" ".join(current_units))
+
+            # Retain complete previous sentences as overlap.
+            overlap_units = []
+            overlap_length = 0
+
+            for previous_unit in reversed(current_units):
+
+                proposed_length = (
+                    overlap_length
+                    + len(previous_unit)
+                    + (1 if overlap_units else 0)
                 )
 
-                if word_end > start:
-                    end = word_end
+                if proposed_length > overlap:
+                    break
 
-        chunk = text[start:end].strip()
+                overlap_units.insert(0, previous_unit)
+                overlap_length = proposed_length
 
-        if chunk:
-            chunks.append(chunk)
+            current_units = overlap_units.copy()
+            current_length = len(" ".join(current_units))
 
-        if end >= len(text):
-            break
+            # Add the new sentence.
+            if current_units:
+                current_units.append(unit)
+                current_length += len(unit) + 1
+            else:
+                current_units = [unit]
+                current_length = len(unit)
 
-        start = max(
-            end - overlap,
-            start + 1
-        )
+    if current_units:
+        chunks.append(" ".join(current_units))
+
+    return chunks
+
+
+def split_long_sentence(sentence, chunk_size, overlap):
+    """
+    Fallback for individual sentences exceeding
+    the maximum chunk size.
+    """
+
+    words = sentence.split()
+
+    chunks = []
+    current_words = []
+
+    for word in words:
+
+        candidate = " ".join(current_words + [word])
+
+        if len(candidate) <= chunk_size:
+            current_words.append(word)
+
+        else:
+
+            if current_words:
+                chunks.append(" ".join(current_words))
+
+            current_words = [word]
+
+    if current_words:
+        chunks.append(" ".join(current_words))
 
     return chunks
 
 
 # ==================================================
-# 5. BUILD TEXT CHUNKS
+# 6. BUILD TEXT CHUNKS
 # ==================================================
 
 def build_text_chunks(doc):
@@ -215,7 +334,6 @@ def build_text_chunks(doc):
     for page_index in range(len(doc)):
 
         page_number = page_index + 1
-
         page = doc[page_index]
 
         blocks = extract_page_text(
@@ -223,15 +341,20 @@ def build_text_chunks(doc):
             page_number
         )
 
-        print(
-            f"Page {page_number}: "
-            f"{len(blocks)} useful text blocks"
+        paragraphs = combine_blocks_into_paragraphs(
+            blocks
         )
 
-        for block_index, block_text in enumerate(blocks):
+        print(
+            f"Page {page_number}: "
+            f"{len(blocks)} blocks -> "
+            f"{len(paragraphs)} paragraphs"
+        )
+
+        for paragraph_index, paragraph in enumerate(paragraphs):
 
             pieces = split_into_chunks(
-                block_text,
+                paragraph,
                 CHUNK_SIZE,
                 CHUNK_OVERLAP
             )
@@ -241,7 +364,7 @@ def build_text_chunks(doc):
                 chunk = {
                     "chunk_id": (
                         f"text_page_{page_number}_"
-                        f"block_{block_index}_"
+                        f"paragraph_{paragraph_index}_"
                         f"part_{piece_index}"
                     ),
 
@@ -250,7 +373,7 @@ def build_text_chunks(doc):
                     "metadata": {
                         "source_file": PDF_PATH.name,
                         "page": page_number,
-                        "block": block_index,
+                        "paragraph": paragraph_index,
                         "content_type": "text",
                         "review_required": False
                     }
@@ -260,9 +383,8 @@ def build_text_chunks(doc):
 
     return text_chunks
 
-
 # ==================================================
-# 6. LOAD TABLE CHUNKS
+# 7. LOAD TABLE CHUNKS
 # ==================================================
 
 def load_table_chunks():
@@ -293,7 +415,7 @@ def load_table_chunks():
 
 
 # ==================================================
-# 7. COMBINE TEXT AND TABLE CHUNKS
+# 8. COMBINE TEXT AND TABLE CHUNKS
 # ==================================================
 
 def build_unified_corpus(text_chunks, table_chunks):
@@ -308,7 +430,7 @@ def build_unified_corpus(text_chunks, table_chunks):
 
 
 # ==================================================
-# 8. CORPUS QUALITY REPORT
+# 9. CORPUS QUALITY REPORT
 # ==================================================
 
 def print_quality_report(chunks):
@@ -369,7 +491,7 @@ def print_quality_report(chunks):
 
 
 # ==================================================
-# 9. MAIN PIPELINE
+# 10. MAIN PIPELINE
 # ==================================================
 
 def main():
@@ -445,6 +567,20 @@ def main():
     print(
         f"\nUnified corpus saved to: {OUTPUT_PATH}"
     )
+
+    print("\n========== CHUNK BOUNDARY CHECK ==========")
+    print("\n========== CHUNK BOUNDARY CHECK ==========")
+
+    for chunk in text_chunks[:10]:
+
+        content = chunk["content"]
+
+        print("\nCHUNK:", chunk["chunk_id"])
+        print("LENGTH:", len(content))
+        print("START:", content[:180])
+        print("END:", content[-180:])
+
+
 
 
 if __name__ == "__main__":
