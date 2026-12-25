@@ -11,7 +11,8 @@ from bm25_search import (
 import faiss
 import numpy as np
 from sentence_transformers import SentenceTransformer
-
+from reranker import rerank_results, RERANKER_MODEL_NAME
+from sentence_transformers import CrossEncoder
 
 # ==================================================
 # 1. CONFIGURATION
@@ -74,13 +75,13 @@ def embed_query(question, model):
 # 4. SEMANTIC RETRIEVAL
 # ==================================================
 
-def semantic_search(question, model, index, chunks):
+def semantic_search(question, model, index, chunks,top_k=10):
 
     query_embedding = embed_query(question, model)
 
     scores, indices = index.search(
         query_embedding,
-        TOP_K
+        top_k
     )
 
     results = []
@@ -232,8 +233,7 @@ def hybrid_search(question, model, index, bm25, chunks):
     hybrid_results = reciprocal_rank_fusion(
         semantic_results,
         bm25_results,
-        k=60,
-        top_k=TOP_K
+        top_k=10
     )
 
     return hybrid_results
@@ -342,6 +342,11 @@ def display_results(question, results):
                 "SOURCE RANKS:",
                 result.get("source_ranks", {})
             )
+        if "reranker_score" in result:
+            print(
+                "RERANKER SCORE:",
+                round(result["reranker_score"], 4)
+            )
 
         elif result.get("score") is not None:
             print(
@@ -394,6 +399,10 @@ def main():
     print("Retrieval: FAISS + BM25 + RRF")
     print("Type 'exit' to stop.")
 
+    print("\nLoading Cross-Encoder...")
+    reranker = CrossEncoder(RERANKER_MODEL_NAME)
+    print("Cross-Encoder loaded successfully.")
+
     while True:
 
         question = input(
@@ -406,18 +415,21 @@ def main():
         if not question:
             continue
 
-        results = retrieve(
-            question,
-            model,
-            index,
-            bm25,
-            chunks
+        # Stage 1: Hybrid retrieval
+        retrieved_results = retrieve(
+            question, model, index, bm25, chunks
         )
 
-        display_results(
+        # Stage 2: Cross-Encoder reranking
+        reranked_results = rerank_results(
             question,
-            results
+            retrieved_results,
+            reranker,
+            top_k=5
         )
+
+        # Display final results
+        display_results(question, reranked_results)
 
 
 if __name__ == "__main__":
