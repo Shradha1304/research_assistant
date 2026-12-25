@@ -1,18 +1,20 @@
 
 import json
 import re
+import time
 from pathlib import Path
 
-from bm25_search import (
-    load_corpus,
-    build_bm25_index,
-    search_bm25,inspect_bm25_chunk
-)
 import faiss
 import numpy as np
 from sentence_transformers import SentenceTransformer
-from reranker import rerank_results, RERANKER_MODEL_NAME
-from sentence_transformers import CrossEncoder
+
+from bm25_search import build_bm25_index, search_bm25
+from generator import (
+    MODEL_NAME as GEMINI_MODEL_NAME,
+    get_client as get_gemini_client,
+    stream_answer,
+)
+from reranker import RERANKER_MODEL_NAME, load_reranker, rerank_results
 
 # ==================================================
 # 1. CONFIGURATION
@@ -24,6 +26,11 @@ METADATA_PATH = Path("data/index/research_metadata.json")
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 
 TOP_K = 5
+SEMANTIC_TOP_K = 8
+BM25_TOP_K = 6
+RRF_TOP_K = 8
+RERANK_CANDIDATES = 8
+FINAL_TOP_K = 4
 
 
 # ==================================================
@@ -46,7 +53,10 @@ def load_components():
     if index.ntotal != len(chunks):
         raise ValueError("Index and metadata counts do not match.")
 
-    model = SentenceTransformer(MODEL_NAME)
+    try:
+        model = SentenceTransformer(MODEL_NAME, local_files_only=True)
+    except OSError:
+        model = SentenceTransformer(MODEL_NAME)
 
     print("Research assistant loaded.")
     print("Indexed vectors:", index.ntotal)
@@ -75,7 +85,7 @@ def embed_query(question, model):
 # 4. SEMANTIC RETRIEVAL
 # ==================================================
 
-def semantic_search(question, model, index, chunks,top_k=10):
+def semantic_search(question, model, index, chunks, top_k=SEMANTIC_TOP_K):
 
     query_embedding = embed_query(question, model)
 
@@ -200,40 +210,15 @@ def hybrid_search(question, model, index, bm25, chunks):
     bm25_results = search_bm25(
         question,
         bm25,
-        chunks
+        chunks,
+        top_k=BM25_TOP_K
     )
-
-#     inspect_bm25_chunk(
-#     "How did AI perform compared with radiologists?",
-#     bm25,
-#     chunks,
-#     "text_page_4_paragraph_6_part_0"
-# )
-#     print("\n========== CHECKING AUC CHUNK ==========")
-#     target_id = "text_page_4_paragraph_6_part_0"
-
-#     for rank, result in enumerate(bm25_results, start=1):
-#         if result["chunk_id"] == target_id:
-#             print("Found in BM25 at rank:", rank)
-#             print("BM25 score:", result["score"])
-#             break
-#     else:
-#         print("AUC chunk is NOT in the BM25 top results.")
-
-#     print("\n========== FAISS RESULTS ==========")
-#     for rank, result in enumerate(semantic_results, start=1):
-#         print(rank, result["chunk_id"])
-
-#     print("\n========== BM25 RESULTS ==========")
-#     for rank, result in enumerate(bm25_results, start=1):
-#         print(rank, result["chunk_id"])
-    
 
     # 3. Combine rankings using RRF
     hybrid_results = reciprocal_rank_fusion(
         semantic_results,
         bm25_results,
-        top_k=10
+        top_k=RRF_TOP_K
     )
 
     return hybrid_results
@@ -380,34 +365,62 @@ def display_results(question, results):
 # ==================================================
 
 
+def normalize_question(question):
+    return " ".join(question.lower().split())
+
+
+def display_sources(results):
+    if not results:
+        return
+    print("\nSOURCES:")
+    for rank, result in enumerate(results, start=1):
+        metadata = result.get("metadata", {})
+        page = metadata.get("page", "N/A")
+        dataset = metadata.get("dataset")
+        score = result.get("reranker_score")
+        label = f"Page {page}"
+        if dataset:
+            label += f", Dataset {dataset}"
+        extra = f"rerank={score:.4f}" if score is not None else result.get("retrieval_method", "N/A")
+        if result.get("retrieval_method") == "exact_dataset_metadata":
+            extra += ", exact match"
+        print(f"  [{rank}] {label} | {result['chunk_id']} ({extra})")
+
+
 def main():
 
-    print("Loading retrieval components...")
+    t_start = time.perf_counter()
+    print("Loading retrieval components...", flush=True)
 
+    t0 = time.perf_counter()
     index, chunks, model = load_components()
+    t_core = time.perf_counter() - t0
+    print(f"FAISS + embedding model loaded in {t_core:.2f}s (total chunks: {len(chunks)}).")
 
-    print("FAISS index loaded.")
-    print("Total chunks:", len(chunks))
-
-    print("\nBuilding BM25 index...")
-
+    t0 = time.perf_counter()
     bm25 = build_bm25_index(chunks)
+    t_bm25 = time.perf_counter() - t0
+    print(f"BM25 index built in {t_bm25:.3f}s.")
 
-    print("BM25 index built successfully.")
+    t0 = time.perf_counter()
+    print(f"Loading Cross-Encoder ({RERANKER_MODEL_NAME})...", flush=True)
+    reranker = load_reranker(RERANKER_MODEL_NAME)
+    t_ce = time.perf_counter() - t0
+    print(f"Cross-Encoder loaded once in {t_ce:.2f}s.")
+
+    gemini_client = get_gemini_client()
+    print(f"Gemini client ready (model: {GEMINI_MODEL_NAME}).")
+    print(f"Total startup time: {time.perf_counter() - t_start:.2f}s")
 
     print("\nHybrid research assistant ready!")
-    print("Retrieval: FAISS + BM25 + RRF")
-    print("Type 'exit' to stop.")
+    print(f"Pipeline: FAISS({SEMANTIC_TOP_K}) + BM25({BM25_TOP_K}) -> RRF({RRF_TOP_K}) -> Cross-Encoder({RERANK_CANDIDATES}->{FINAL_TOP_K}) -> Gemini (streaming)")
+    print("Commands: 'clear' to clear answer cache, 'exit' to stop.")
 
-    print("\nLoading Cross-Encoder...")
-    reranker = CrossEncoder(RERANKER_MODEL_NAME)
-    print("Cross-Encoder loaded successfully.")
+    answer_cache = {}
 
     while True:
 
-        question = input(
-            "\nEnter your research question: "
-        ).strip()
+        question = input("\nEnter your research question: ").strip()
 
         if question.lower() in {"exit", "quit"}:
             break
@@ -415,21 +428,85 @@ def main():
         if not question:
             continue
 
-        # Stage 1: Hybrid retrieval
+        if question.lower() == "clear":
+            answer_cache.clear()
+            print("Answer cache cleared.")
+            continue
+
+        cache_key = normalize_question(question)
+        if cache_key in answer_cache:
+            cached = answer_cache[cache_key]
+            print("\n" + "=" * 70)
+            print("RESEARCH ASSISTANT ANSWER (CACHED)")
+            print("=" * 70)
+            print(cached["answer"])
+            display_sources(cached["results"])
+            print("\n[TIMING] Cache hit: 0.000s")
+            print("=" * 70)
+            continue
+
+        t_query_start = time.perf_counter()
+
+        # Step 1: Hybrid retrieval
+        t0 = time.perf_counter()
         retrieved_results = retrieve(
             question, model, index, bm25, chunks
         )
+        t_retrieve = time.perf_counter() - t0
 
-        # Stage 2: Cross-Encoder reranking
+        # Step 2: Cross-Encoder reranking (capped candidate count)
+        t0 = time.perf_counter()
         reranked_results = rerank_results(
             question,
             retrieved_results,
             reranker,
-            top_k=5
+            top_k=FINAL_TOP_K,
+            max_candidates=RERANK_CANDIDATES,
         )
+        t_rerank = time.perf_counter() - t0
 
-        # Display final results
-        display_results(question, reranked_results)
+        # Step 3: Stream answer using Gemini
+        print("\n" + "=" * 70)
+        print("RESEARCH ASSISTANT ANSWER")
+        print("=" * 70)
+
+        t_gen_start = time.perf_counter()
+        first_token_time = None
+        answer_chunks = []
+
+        try:
+            for text_delta in stream_answer(
+                question, reranked_results, client=gemini_client
+            ):
+                if first_token_time is None:
+                    first_token_time = time.perf_counter() - t_gen_start
+                print(text_delta, end="", flush=True)
+                answer_chunks.append(text_delta)
+            print()
+        except Exception as exc:
+            print(f"\n[ERROR] Gemini request failed: {type(exc).__name__}: {exc}")
+            print("=" * 70)
+            continue
+
+        t_generate = time.perf_counter() - t_gen_start
+        t_total = time.perf_counter() - t_query_start
+        answer = "".join(answer_chunks)
+
+        if answer.strip():
+            answer_cache[cache_key] = {
+                "answer": answer,
+                "results": reranked_results,
+            }
+
+        display_sources(reranked_results)
+        ttft_str = f"{first_token_time:.2f}s" if first_token_time is not None else "N/A"
+        print(
+            f"\n[TIMING] Retrieval: {t_retrieve:.3f}s | "
+            f"Rerank ({min(len(retrieved_results), RERANK_CANDIDATES)}->{len(reranked_results)}): {t_rerank:.3f}s | "
+            f"Gemini TTFT: {ttft_str} | Gemini total: {t_generate:.2f}s | "
+            f"Total: {t_total:.2f}s"
+        )
+        print("=" * 70)
 
 
 if __name__ == "__main__":

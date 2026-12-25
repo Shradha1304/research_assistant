@@ -4,81 +4,130 @@ from dotenv import load_dotenv
 from google import genai
 
 
-# Load environment variables
-load_dotenv()
+MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+REQUEST_TIMEOUT = float(os.getenv("GEMINI_TIMEOUT", "30"))
+THINKING_LEVEL = os.getenv("GEMINI_THINKING_LEVEL", "low")
+MAX_OUTPUT_TOKENS = int(os.getenv("GEMINI_MAX_OUTPUT_TOKENS", "512"))
+MAX_CONTEXT_CHARS = int(os.getenv("GEMINI_MAX_CONTEXT_CHARS", "3200"))
 
-# Retrieve API key
-api_key = os.getenv("GEMINI_API_KEY")
+SYSTEM_INSTRUCTION = (
+    "You are a scientific paper research assistant. Answer using ONLY the "
+    "provided context; do not use outside knowledge. If evidence is "
+    "insufficient, say so. Cite page numbers (and dataset IDs when present). "
+    "Distinguish reported findings from interpretation. Be concise and clear."
+)
 
-if not api_key:
-    raise ValueError(
-        "GEMINI_API_KEY not found. Check your .env file."
+_client = None
+
+
+def get_client():
+    """Lazily initialize and reuse a single Gemini client."""
+    global _client
+
+    if _client is not None:
+        return _client
+
+    load_dotenv()
+    api_key = os.getenv("GEMINI_API_KEY")
+
+    if not api_key:
+        raise ValueError(
+            "GEMINI_API_KEY not found. Check your .env file."
+        )
+
+    _client = genai.Client(
+        api_key=api_key,
+        http_options={"timeout": int(REQUEST_TIMEOUT * 1000)},
     )
-
-# Initialise Gemini client
-client = genai.Client(api_key=api_key)
-
-MODEL_NAME = "gemini-3.8-flash"
+    return _client
 
 
-def build_context(retrieved_results):
+def _build_generation_config():
+    config = {
+        "max_output_tokens": MAX_OUTPUT_TOKENS,
+    }
+    if THINKING_LEVEL and THINKING_LEVEL.lower() != "none":
+        config["thinking_level"] = THINKING_LEVEL.lower()
+    return config
+
+
+def build_context(retrieved_results, max_chars=MAX_CONTEXT_CHARS):
+    """Format retrieved chunks concisely within a character budget."""
     context_parts = []
+    total_chars = 0
 
     for result in retrieved_results:
         metadata = result.get("metadata", {})
-
         page = metadata.get("page", "Unknown")
         chunk_id = result.get("chunk_id", "Unknown")
         dataset = metadata.get("dataset")
 
-        source = f"Page {page}"
+        header = f"[Page {page}"
         if dataset:
-            source += f", Dataset {dataset}"
+            header += f" | Dataset {dataset}"
+        header += f" | {chunk_id}]"
 
-        context_parts.append(
-            f"""
-SOURCE: {source}
-CHUNK ID: {chunk_id}
+        content = result["content"].strip()
+        block = f"{header}\n{content}"
 
-CONTENT:
-{result["content"]}
-"""
-        )
+        if context_parts and total_chars + len(block) > max_chars:
+            break
+
+        if not context_parts and len(block) > max_chars:
+            block = block[:max_chars].rstrip() + "..."
+
+        context_parts.append(block)
+        total_chars += len(block) + 2
 
     return "\n\n".join(context_parts)
 
 
-def generate_answer(question, retrieved_results):
+def build_prompt(question, retrieved_results, max_chars=MAX_CONTEXT_CHARS):
+    context = build_context(retrieved_results, max_chars=max_chars)
+    return f"CONTEXT:\n{context}\n\nQUESTION: {question}\n\nANSWER:"
 
-    context = build_context(retrieved_results)
 
-    prompt = f"""
-You are a research assistant specialising in scientific papers.
+def stream_answer(question, retrieved_results, client=None):
+    """Yield text deltas from Gemini as they are generated."""
+    active_client = client or get_client()
+    prompt = build_prompt(question, retrieved_results)
 
-Answer the user's question using ONLY the research context provided below.
-
-Instructions:
-1. Base every factual claim on the supplied context.
-2. Do not introduce information from your general knowledge.
-3. If the context does not contain enough evidence, clearly say so.
-4. Cite the relevant source using its page number.
-5. For dataset-specific information, include the dataset identifier.
-6. Distinguish reported findings from your own interpretation.
-7. Write clearly and organise the answer logically.
-
-RESEARCH CONTEXT:
-{context}
-
-USER QUESTION:
-{question}
-
-ANSWER:
-"""
-
-    response = client.interactions.create(
+    stream = active_client.interactions.create(
         model=MODEL_NAME,
+        system_instruction=SYSTEM_INSTRUCTION,
         input=prompt,
-        store=False
+        generation_config=_build_generation_config(),
+        store=False,
+        stream=True,
+        automatic_continuation=False,
+        timeout=REQUEST_TIMEOUT,
+    )
+
+    for event in stream:
+        event_type = getattr(event, "event_type", None)
+        if event_type == "step.delta":
+            delta = getattr(event, "delta", None)
+            if delta is not None and getattr(delta, "type", None) == "text":
+                text = getattr(delta, "text", "")
+                if text:
+                    yield text
+        elif event_type == "error":
+            raise RuntimeError(f"Gemini stream error: {getattr(event, 'error', event)}")
+
+
+def generate_answer(question, retrieved_results, client=None):
+    """Generate a complete answer without streaming."""
+    active_client = client or get_client()
+    prompt = build_prompt(question, retrieved_results)
+
+    response = active_client.interactions.create(
+        model=MODEL_NAME,
+        system_instruction=SYSTEM_INSTRUCTION,
+        input=prompt,
+        generation_config=_build_generation_config(),
+        store=False,
+        automatic_continuation=False,
+        timeout=REQUEST_TIMEOUT,
     )
 
     return response.output_text
