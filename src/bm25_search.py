@@ -76,28 +76,37 @@ def build_bm25_index(chunks):
 # 5. SEARCH
 # ==================================================
 
+
 def search_bm25(question, bm25, chunks, top_k=TOP_K):
 
     query_tokens = tokenize(question)
 
     scores = bm25.get_scores(query_tokens)
 
-    ranked_indices = scores.argsort()[::-1][:top_k]
+    ranked_indices = scores.argsort()[::-1]
 
     results = []
 
-    for rank, index in enumerate(ranked_indices, start=1):
+    for index in ranked_indices:
 
-        chunk = chunks[index]
+        # Ignore zero or negative scores.
+        # These are not useful candidates for this baseline.
+        if scores[index] <= 0:
+            continue
+
+        chunk = chunks[int(index)]
 
         results.append({
-            "rank": rank,
+            "rank": len(results) + 1,
             "score": float(scores[index]),
             "chunk_id": chunk["chunk_id"],
-            "page": chunk["metadata"]["page"],
-            "content_type": chunk["metadata"]["content_type"],
-            "content": chunk["content"]
+            "content": chunk["content"],
+            "metadata": chunk["metadata"],
+            "retrieval_method": "bm25"
         })
+
+        if len(results) >= top_k:
+            break
 
     return results
 
@@ -125,6 +134,37 @@ def display_results(question, results):
         print("CONTENT TYPE:", result["content_type"])
         print("CONTENT:")
         print(result["content"])
+
+
+def inspect_bm25_chunk(
+    question,
+    bm25,
+    chunks,
+    target_chunk_id
+):
+
+    query_tokens = tokenize(question)
+    scores = bm25.get_scores(query_tokens)
+
+    for i, chunk in enumerate(chunks):
+
+        if chunk["chunk_id"] == target_chunk_id:
+
+            print("\n========== BM25 CHUNK INSPECTION ==========")
+
+            print("Chunk ID:", target_chunk_id)
+            print("BM25 score:", float(scores[i]))
+            print("Query tokens:", query_tokens)
+
+            print("\nChunk content:")
+            print(chunk["content"])
+
+            print("\n===========================================")
+
+            return
+
+    print("Chunk not found.")
+
 
 
 # ==================================================
