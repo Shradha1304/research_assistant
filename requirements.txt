@@ -3,3 +3,7 @@ pandas
 numpy
 faiss-cpu
 sentence-transformers
+rank-bm25
+google-genai
+python-dotenv
+streamlit

@@ -42,12 +42,14 @@ def get_client():
     return _client
 
 
-def _build_generation_config():
+def _build_generation_config(thinking_level=None, max_output_tokens=None):
+    level = THINKING_LEVEL if thinking_level is None else thinking_level
+    max_tokens = MAX_OUTPUT_TOKENS if max_output_tokens is None else max_output_tokens
     config = {
-        "max_output_tokens": MAX_OUTPUT_TOKENS,
+        "max_output_tokens": int(max_tokens),
     }
-    if THINKING_LEVEL and THINKING_LEVEL.lower() != "none":
-        config["thinking_level"] = THINKING_LEVEL.lower()
+    if level and level.lower() != "none":
+        config["thinking_level"] = level.lower()
     return config
 
 
@@ -87,16 +89,26 @@ def build_prompt(question, retrieved_results, max_chars=MAX_CONTEXT_CHARS):
     return f"CONTEXT:\n{context}\n\nQUESTION: {question}\n\nANSWER:"
 
 
-def stream_answer(question, retrieved_results, client=None):
+def stream_answer(
+    question,
+    retrieved_results,
+    client=None,
+    model_name=None,
+    thinking_level=None,
+    max_output_tokens=None,
+):
     """Yield text deltas from Gemini as they are generated."""
     active_client = client or get_client()
     prompt = build_prompt(question, retrieved_results)
 
     stream = active_client.interactions.create(
-        model=MODEL_NAME,
+        model=model_name or MODEL_NAME,
         system_instruction=SYSTEM_INSTRUCTION,
         input=prompt,
-        generation_config=_build_generation_config(),
+        generation_config=_build_generation_config(
+            thinking_level=thinking_level,
+            max_output_tokens=max_output_tokens,
+        ),
         store=False,
         stream=True,
         automatic_continuation=False,
@@ -115,16 +127,26 @@ def stream_answer(question, retrieved_results, client=None):
             raise RuntimeError(f"Gemini stream error: {getattr(event, 'error', event)}")
 
 
-def generate_answer(question, retrieved_results, client=None):
+def generate_answer(
+    question,
+    retrieved_results,
+    client=None,
+    model_name=None,
+    thinking_level=None,
+    max_output_tokens=None,
+):
     """Generate a complete answer without streaming."""
     active_client = client or get_client()
     prompt = build_prompt(question, retrieved_results)
 
     response = active_client.interactions.create(
-        model=MODEL_NAME,
+        model=model_name or MODEL_NAME,
         system_instruction=SYSTEM_INSTRUCTION,
         input=prompt,
-        generation_config=_build_generation_config(),
+        generation_config=_build_generation_config(
+            thinking_level=thinking_level,
+            max_output_tokens=max_output_tokens,
+        ),
         store=False,
         automatic_continuation=False,
         timeout=REQUEST_TIMEOUT,
