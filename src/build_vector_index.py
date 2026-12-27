@@ -70,7 +70,10 @@ def load_embedding_model():
 
     print("\nLoading embedding model...")
 
-    model = SentenceTransformer(MODEL_NAME)
+    try:
+        model = SentenceTransformer(MODEL_NAME, local_files_only=True)
+    except OSError:
+        model = SentenceTransformer(MODEL_NAME)
 
     print("Model loaded successfully.")
 

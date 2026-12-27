@@ -82,9 +82,12 @@ def load_shared_models():
     )
     from reranker import RERANKER_MODEL_NAME, load_reranker, rerank_results
     from search import (
+        ensure_complete_evidence,
+        get_paper_aliases,
         identify_dataset,
         normalize_question,
         reciprocal_rank_fusion,
+        resolve_target_papers,
     )
 
     try:
@@ -124,9 +127,12 @@ def load_shared_models():
         "save_uploaded_pdf": save_uploaded_pdf,
         "summarize_library": summarize_library,
         "rerank_results": rerank_results,
+        "ensure_complete_evidence": ensure_complete_evidence,
+        "get_paper_aliases": get_paper_aliases,
         "identify_dataset": identify_dataset,
         "normalize_question": normalize_question,
         "reciprocal_rank_fusion": reciprocal_rank_fusion,
+        "resolve_target_papers": resolve_target_papers,
     }
 
 
@@ -219,6 +225,49 @@ def retrieve_for_query(
         convert_to_numpy=True,
         normalize_embeddings=True,
     ).astype("float32")
+    # Use comparison-aware per-paper retrieval when querying all papers
+    target_papers = []
+    is_comparison = False
+    if paper_filter is None:
+        target_papers, is_comparison = models["resolve_target_papers"](question, chunks)
+
+    if is_comparison and len(target_papers) >= 2:
+        combined = [table_result] if table_result is not None else []
+        existing_ids = {item["chunk_id"] for item in combined}
+        for paper in target_papers:
+            p_k = min(index.ntotal, max(40, semantic_top_k * 5))
+            p_scores, p_indices = index.search(query_vec, p_k)
+            p_sem = []
+            for score, idx in zip(p_scores[0], p_indices[0]):
+                if idx == -1:
+                    continue
+                ch = chunks[int(idx)]
+                if ch.get("metadata", {}).get("source_file") != paper:
+                    continue
+                p_sem.append({
+                    "score": float(score),
+                    "chunk_id": ch["chunk_id"],
+                    "content": ch["content"],
+                    "metadata": ch.get("metadata", {}),
+                    "retrieval_method": "semantic",
+                })
+                if len(p_sem) >= semantic_top_k:
+                    break
+            p_bm = [
+                item for item in models["search_bm25"](question, bm25, chunks, top_k=len(chunks))
+                if item.get("metadata", {}).get("source_file") == paper
+            ][:bm25_top_k]
+            p_rrf = models["reciprocal_rank_fusion"](p_sem, p_bm, k=60, top_k=max(6, rrf_top_k // 2))
+            for item in p_rrf:
+                if item["chunk_id"] not in existing_ids:
+                    combined.append(item)
+                    existing_ids.add(item["chunk_id"])
+        return combined, target_papers
+
+    if paper_filter is None and len(target_papers) == 1:
+        paper_filter = target_papers[0]
+
+    # Semantic search (oversample when filtering by paper)
     search_k = (
         min(index.ntotal, max(40, semantic_top_k * 5))
         if paper_filter
@@ -274,7 +323,7 @@ def retrieve_for_query(
             combined.append(item)
             existing_ids.add(item["chunk_id"])
 
-    return combined
+    return combined, ([paper_filter] if paper_filter else target_papers)
 
 
 def render_sources(results):
@@ -431,8 +480,8 @@ with st.sidebar:
         paper_options = ["All papers"] + [p["source_file"] for p in library]
         selected_paper = st.selectbox("Query scope", paper_options, index=0)
 
-        rerank_candidates = st.slider("Rerank candidates", 4, 16, 8, 1)
-        final_top_k = st.slider("Context chunks sent to Gemini", 2, 8, 4, 1)
+        rerank_candidates = st.slider("Rerank candidates", 4, 20, 12, 1)
+        final_top_k = st.slider("Context chunks sent to Gemini", 2, 10, 6, 1)
 
         default_model = models["default_gemini_model"]
         default_model_idx = (
@@ -533,26 +582,38 @@ with tab_chat:
                     t_total_start = time.perf_counter()
 
                     t0 = time.perf_counter()
-                    retrieved = retrieve_for_query(
+                    retrieved, target_papers = retrieve_for_query(
                         models=models,
                         question=question,
                         index=faiss_index,
                         bm25=bm25,
                         chunks=chunks,
                         selected_paper=selected_paper,
-                        semantic_top_k=max(8, rerank_candidates),
-                        bm25_top_k=6,
-                        rrf_top_k=max(8, rerank_candidates),
+                        semantic_top_k=max(12, rerank_candidates),
+                        bm25_top_k=10,
+                        rrf_top_k=max(12, rerank_candidates),
                     )
                     t_retrieve = time.perf_counter() - t0
 
                     t0 = time.perf_counter()
-                    reranked = models["rerank_results"](
+                    reranked_pool = models["rerank_results"](
                         question,
                         retrieved,
                         models["reranker"],
-                        top_k=final_top_k,
+                        top_k=max(final_top_k, len(retrieved)),
                         max_candidates=rerank_candidates,
+                        prioritize_numerical=True,
+                    )
+                    reranked, validation = models["ensure_complete_evidence"](
+                        question=question,
+                        model=models["embedding_model"],
+                        index=faiss_index,
+                        bm25=bm25,
+                        chunks=chunks,
+                        reranker=models["reranker"],
+                        reranked_results=reranked_pool,
+                        target_papers=target_papers,
+                        top_k=final_top_k,
                     )
                     t_rerank = time.perf_counter() - t0
 
@@ -567,6 +628,7 @@ with tab_chat:
                             model_name=selected_model,
                             thinking_level=thinking_level,
                             max_output_tokens=max_output_tokens,
+                            paper_aliases=models["get_paper_aliases"](chunks),
                         ):
                             if ttft_holder["ttft"] is None:
                                 ttft_holder["ttft"] = time.perf_counter() - t_gen_start

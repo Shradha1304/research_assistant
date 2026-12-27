@@ -5,29 +5,24 @@ from pathlib import Path
 
 import pymupdf
 
+from text_normalizer import normalize_pdf_text
+
 
 # ==================================================
 # 1. CONFIGURATION
 # ==================================================
 
-PDF_PATH = Path(
-    "data/raw/standalone_ai_for_breast_cancer_detection_in_mamography.pdf"
-)
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-TABLE_CHUNKS_PATH = Path(
-    "data/processed/table_chunks.json"
-)
+RAW_DIR = PROJECT_ROOT / "data" / "raw"
 
-OUTPUT_PATH = Path(
-    "data/processed/unified_chunks.json"
-)
+TABLE_CHUNKS_PATH = PROJECT_ROOT / "data" / "processed" / "table_chunks.json"
+
+OUTPUT_PATH = PROJECT_ROOT / "data" / "processed" / "unified_chunks.json"
 
 CHUNK_SIZE = 900
 CHUNK_OVERLAP = 150
 MIN_TEXT_LENGTH = 80
-
-# Page 3 contains the rotated table.
-TABLE_PAGE = 3
 
 # Common standalone PDF labels that are not useful evidence.
 IGNORED_LABELS = {
@@ -43,20 +38,20 @@ IGNORED_LABELS = {
 }
 
 
+def make_paper_id(filename):
+    """Create a deterministic, collision-safe slug from a PDF filename."""
+    stem = Path(filename).stem.lower()
+    slug = re.sub(r"[^a-z0-9]+", "_", stem).strip("_")
+    return slug[:32] or "paper"
+
+
 # ==================================================
 # 2. TEXT CLEANING
 # ==================================================
 
 def clean_text(text):
-    """Normalize whitespace while preserving scientific content."""
-
-    text = text.replace("\x00", "")
-
-    text = re.sub(r"[ \t]+", " ", text)
-
-    text = re.sub(r"\n{3,}", "\n\n", text)
-
-    return text.strip()
+    """Normalize PDF artifacts and whitespace while preserving scientific content."""
+    return normalize_pdf_text(text)
 
 
 def is_useful_block(text):
@@ -82,17 +77,19 @@ def is_useful_block(text):
 # 3. EXTRACT NORMAL TEXT FROM PDF
 # ==================================================
 
-def extract_page_text(page, page_number):
+def extract_page_text(page, page_number, skip_rotated_pages=None):
     """
     Extract horizontal text blocks in their original
     extraction order.
 
-    Rotated text on page 3 is excluded because its
-    table has already been reconstructed separately.
+    If skip_rotated_pages contains page_number, rotated text
+    on that page is skipped (e.g., when a curated table has
+    already been reconstructed separately for that paper).
     """
 
     page_data = page.get_text("dict")
     extracted_blocks = []
+    skip_rotated = bool(skip_rotated_pages and page_number in skip_rotated_pages)
 
     for block in page_data["blocks"]:
 
@@ -110,7 +107,7 @@ def extract_page_text(page, page_number):
                 and abs(dy) < 0.01
             )
 
-            if page_number == TABLE_PAGE and not is_horizontal:
+            if skip_rotated and not is_horizontal:
                 continue
 
             line_text = "".join(
@@ -327,7 +324,8 @@ def split_long_sentence(sentence, chunk_size, overlap):
 # 6. BUILD TEXT CHUNKS
 # ==================================================
 
-def build_text_chunks(doc):
+def build_text_chunks(doc, source_file, paper_id, skip_rotated_pages=None):
+    """Build uniquely identified text chunks for a single PDF document."""
 
     text_chunks = []
 
@@ -338,7 +336,8 @@ def build_text_chunks(doc):
 
         blocks = extract_page_text(
             page,
-            page_number
+            page_number,
+            skip_rotated_pages=skip_rotated_pages,
         )
 
         paragraphs = combine_blocks_into_paragraphs(
@@ -346,7 +345,7 @@ def build_text_chunks(doc):
         )
 
         print(
-            f"Page {page_number}: "
+            f"  Page {page_number}: "
             f"{len(blocks)} blocks -> "
             f"{len(paragraphs)} paragraphs"
         )
@@ -363,7 +362,7 @@ def build_text_chunks(doc):
 
                 chunk = {
                     "chunk_id": (
-                        f"text_page_{page_number}_"
+                        f"{paper_id}_text_page_{page_number}_"
                         f"paragraph_{paragraph_index}_"
                         f"part_{piece_index}"
                     ),
@@ -371,7 +370,8 @@ def build_text_chunks(doc):
                     "content": piece,
 
                     "metadata": {
-                        "source_file": PDF_PATH.name,
+                        "paper_id": paper_id,
+                        "source_file": source_file,
                         "page": page_number,
                         "paragraph": paragraph_index,
                         "content_type": "text",
@@ -383,35 +383,128 @@ def build_text_chunks(doc):
 
     return text_chunks
 
+
+def extract_auto_table_chunks(doc, source_file, paper_id):
+    """Automatically extract structured tables from a PDF using PyMuPDF."""
+    table_chunks = []
+
+    for page_index in range(len(doc)):
+        page_number = page_index + 1
+        page = doc[page_index]
+        if not hasattr(page, "find_tables"):
+            continue
+
+        try:
+            tables = getattr(page.find_tables(), "tables", [])
+        except Exception:
+            continue
+
+        for table_index, table in enumerate(tables, start=1):
+            try:
+                rows = table.extract()
+            except Exception:
+                continue
+
+            cleaned_rows = [
+                [clean_text(str(cell)) if cell is not None else "" for cell in row]
+                for row in (rows or [])
+            ]
+            cleaned_rows = [row for row in cleaned_rows if any(row)]
+            if len(cleaned_rows) < 2 or not any(cleaned_rows[0]):
+                continue
+
+            headers = cleaned_rows[0]
+            for row_index, row in enumerate(cleaned_rows[1:], start=1):
+                pairs = []
+                fields = {}
+                for col_index, value in enumerate(row):
+                    if not value:
+                        continue
+                    col_name = (
+                        headers[col_index]
+                        if col_index < len(headers) and headers[col_index]
+                        else f"Column {col_index + 1}"
+                    )
+                    pairs.append(f"{col_name}: {value}")
+                    fields[col_name] = value
+
+                if not pairs:
+                    continue
+
+                metadata = {
+                    "paper_id": paper_id,
+                    "source_file": source_file,
+                    "page": page_number,
+                    "table_index": table_index,
+                    "content_type": "table_row",
+                    "review_required": False,
+                }
+                for key, val in fields.items():
+                    if key.strip().lower() == "dataset" and val.strip():
+                        metadata["dataset"] = val.strip()
+                        break
+
+                table_chunks.append({
+                    "chunk_id": (
+                        f"{paper_id}_table_page_{page_number}_"
+                        f"t{table_index}_r{row_index}"
+                    ),
+                    "content": "\n".join(pairs),
+                    "metadata": metadata,
+                    "fields": fields,
+                })
+
+    return table_chunks
+
+
 # ==================================================
-# 7. LOAD TABLE CHUNKS
+# 7. LOAD CURATED TABLE CHUNKS (GROUPED BY PAPER)
 # ==================================================
 
-def load_table_chunks():
+def load_curated_table_chunks():
+    """
+    Load optional curated table_chunks.json grouped by source_file.
+
+    Returns dict: {source_file: [chunk, ...]}.
+    """
+    grouped = {}
 
     if not TABLE_CHUNKS_PATH.exists():
-
-        raise FileNotFoundError(
-            f"Table chunks not found: {TABLE_CHUNKS_PATH}"
-        )
+        return grouped
 
     with open(
         TABLE_CHUNKS_PATH,
         "r",
         encoding="utf-8"
     ) as file:
-
         table_chunks = json.load(file)
 
     for chunk in table_chunks:
-
-        if chunk["metadata"]["content_type"] != "table_row":
-
+        metadata = dict(chunk.get("metadata", {}))
+        if metadata.get("content_type") != "table_row":
             raise ValueError(
-                f"Unexpected chunk type: {chunk['chunk_id']}"
+                f"Unexpected chunk type: {chunk.get('chunk_id')}"
             )
 
-    return table_chunks
+        source_file = metadata.get("source_file", "unknown")
+        paper_id = make_paper_id(source_file)
+        metadata["paper_id"] = paper_id
+
+        orig_id = chunk["chunk_id"]
+        prefixed_id = (
+            orig_id if orig_id.startswith(f"{paper_id}_")
+            else f"{paper_id}_{orig_id}"
+        )
+
+        normalized = dict(chunk)
+        normalized["chunk_id"] = prefixed_id
+        normalized["content"] = "\n".join(
+            clean_text(line) for line in chunk["content"].splitlines()
+        ).strip()
+        normalized["metadata"] = metadata
+        grouped.setdefault(source_file, []).append(normalized)
+
+    return grouped
 
 
 # ==================================================
@@ -445,19 +538,34 @@ def print_quality_report(chunks):
         if chunk["metadata"]["content_type"] == "table_row"
     ]
 
-    print("\n========== CORPUS QUALITY REPORT ==========")
+    print("\n========== MULTI-PAPER CORPUS QUALITY REPORT ==========")
 
-    print(f"Total chunks: {len(chunks)}")
+    papers = {}
+    for chunk in chunks:
+        source = chunk["metadata"].get("source_file", "Unknown")
+        entry = papers.setdefault(source, {"pages": set(), "text": 0, "table": 0})
+        if chunk["metadata"].get("page") is not None:
+            entry["pages"].add(chunk["metadata"]["page"])
+        if chunk["metadata"]["content_type"] == "table_row":
+            entry["table"] += 1
+        else:
+            entry["text"] += 1
+
+    print(f"Total papers: {len(papers)}")
+    for source in sorted(papers):
+        entry = papers[source]
+        total = entry["text"] + entry["table"]
+        print(
+            f"  - {source}: {len(entry['pages'])} pages | "
+            f"{entry['text']} text | {entry['table']} table | {total} total"
+        )
+
+    print(f"\nTotal chunks: {len(chunks)}")
     print(f"Text chunks: {len(text_chunks)}")
     print(f"Table chunks: {len(table_chunks)}")
 
     if text_chunks:
-
-        lengths = [
-            len(chunk["content"])
-            for chunk in text_chunks
-        ]
-
+        lengths = [len(chunk["content"]) for chunk in text_chunks]
         print(f"Shortest text chunk: {min(lengths)} characters")
         print(f"Longest text chunk: {max(lengths)} characters")
         print(
@@ -465,120 +573,90 @@ def print_quality_report(chunks):
             f"{sum(lengths) / len(lengths):.1f} characters"
         )
 
-    print("\n========== SAMPLE TEXT CHUNKS ==========")
 
-    for chunk in text_chunks[:5]:
+# ==================================================
+# 10. MAIN MULTI-PAPER PIPELINE
+# ==================================================
 
-        print("\nChunk ID:", chunk["chunk_id"])
+def process_all_papers(raw_dir=RAW_DIR):
+    """Process every PDF in `raw_dir` into one unified multi-paper corpus."""
+    pdf_files = sorted(Path(raw_dir).glob("*.pdf"))
+    if not pdf_files:
+        raise FileNotFoundError(f"No PDF files found in: {raw_dir}")
 
-        print("Page:", chunk["metadata"]["page"])
+    curated_tables_by_paper = load_curated_table_chunks()
 
-        print("Length:", len(chunk["content"]))
+    unified_chunks = []
+    used_paper_ids = set()
 
-        print("Preview:", chunk["content"][:250])
+    for pdf_path in pdf_files:
+        source_file = pdf_path.name
+        paper_id = make_paper_id(source_file)
 
-    print("\n========== SAMPLE TABLE CHUNK ==========")
+        # Avoid slug collisions if two filenames share the same 32-char prefix
+        if paper_id in used_paper_ids:
+            suffix = 2
+            while f"{paper_id}_{suffix}" in used_paper_ids:
+                suffix += 1
+            paper_id = f"{paper_id}_{suffix}"
+        used_paper_ids.add(paper_id)
 
-    if table_chunks:
-
-        print(
-            json.dumps(
-                table_chunks[0],
-                indent=4,
-                ensure_ascii=False
-            )
+        curated_tables = curated_tables_by_paper.get(source_file, [])
+        skip_rotated_pages = (
+            {c["metadata"]["page"] for c in curated_tables if c["metadata"].get("page") is not None}
+            if curated_tables
+            else None
         )
 
+        print(f"\nProcessing: {source_file} (paper_id={paper_id})")
+        doc = pymupdf.open(pdf_path)
+        try:
+            text_chunks = build_text_chunks(
+                doc,
+                source_file=source_file,
+                paper_id=paper_id,
+                skip_rotated_pages=skip_rotated_pages,
+            )
 
-# ==================================================
-# 10. MAIN PIPELINE
-# ==================================================
+            if curated_tables:
+                table_chunks = curated_tables
+                table_mode = "curated"
+            else:
+                table_chunks = extract_auto_table_chunks(
+                    doc,
+                    source_file=source_file,
+                    paper_id=paper_id,
+                )
+                table_mode = "auto"
+        finally:
+            doc.close()
+
+        print(
+            f"  -> {len(text_chunks)} text chunks, "
+            f"{len(table_chunks)} table chunks ({table_mode})"
+        )
+        unified_chunks.extend(build_unified_corpus(text_chunks, table_chunks))
+
+    return unified_chunks
+
 
 def main():
 
-    print("Opening PDF...")
+    print(f"Scanning PDFs in: {RAW_DIR}")
+    unified_chunks = process_all_papers(RAW_DIR)
 
-    if not PDF_PATH.exists():
-
-        raise FileNotFoundError(
-            f"PDF not found: {PDF_PATH}"
-        )
-
-    doc = pymupdf.open(PDF_PATH)
-
-    print("\nBuilding text chunks...")
-
-    text_chunks = build_text_chunks(doc)
-
-    print(
-        f"\nText chunks created: {len(text_chunks)}"
-    )
-
-    doc.close()
-
-    print("\nLoading table chunks...")
-
-    table_chunks = load_table_chunks()
-
-    print(
-        f"Table chunks loaded: {len(table_chunks)}"
-    )
-
-    print("\nCombining text and table chunks...")
-
-    unified_chunks = build_unified_corpus(
-        text_chunks,
-        table_chunks
-    )
-
-    # Check for duplicate chunk IDs.
-    chunk_ids = [
-        chunk["chunk_id"]
-        for chunk in unified_chunks
-    ]
-
+    # Check for duplicate chunk IDs across all papers.
+    chunk_ids = [chunk["chunk_id"] for chunk in unified_chunks]
     if len(chunk_ids) != len(set(chunk_ids)):
-
-        raise ValueError(
-            "Duplicate chunk IDs detected."
-        )
+        raise ValueError("Duplicate chunk IDs detected across unified corpus.")
 
     # Save unified corpus.
-    OUTPUT_PATH.parent.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
-    with open(
-        OUTPUT_PATH,
-        "w",
-        encoding="utf-8"
-    ) as file:
-
-        json.dump(
-            unified_chunks,
-            file,
-            indent=4,
-            ensure_ascii=False
-        )
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with open(OUTPUT_PATH, "w", encoding="utf-8") as file:
+        json.dump(unified_chunks, file, indent=4, ensure_ascii=False)
 
     print_quality_report(unified_chunks)
-
-    print(
-        f"\nUnified corpus saved to: {OUTPUT_PATH}"
-    )
-
-    print("\n========== CHUNK BOUNDARY CHECK ==========")
-    print("\n========== CHUNK BOUNDARY CHECK ==========")
-
-    for chunk in text_chunks[:10]:
-
-        content = chunk["content"]
-
-        print("\nCHUNK:", chunk["chunk_id"])
-        print("LENGTH:", len(content))
-        print("START:", content[:180])
-        print("END:", content[-180:])
+    print(f"\nUnified multi-paper corpus saved to: {OUTPUT_PATH}")
 
 
 
