@@ -1,0 +1,164 @@
+{
+  "paper_id": "deep_learning_in_mammography_dia",
+  "source_file": "deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf",
+  "title": {
+    "value": "Deep Learning in Mammography Diagnostic Accuracy of a Multipurpose Image Analysis Software in the Detection of Breast Cancer",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "deep_learning_in_mammography_dia_text_page_1_paragraph_0_part_0",
+        "page": 1,
+        "quote": "Deep Learning in Mammography Diagnostic Accuracy of a Multipurpose Image Analysis Software in the Detection of Breast Cancer"
+      }
+    ]
+  },
+  "year": {
+    "value": "2016",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "deep_learning_in_mammography_dia_table_page_5_t1_r4",
+        "page": 5,
+        "quote": "Year: 2016"
+      }
+    ]
+  },
+  "research_domain": {
+    "value": "Breast Cancer Detection in Mammography",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "deep_learning_in_mammography_dia_text_page_1_paragraph_0_part_0",
+        "page": 1,
+        "quote": "evaluate the diagnostic accuracy of a multipurpose image analysis software based on deep learning with artificial neural networks for the detection of breast cancer"
+      }
+    ]
+  },
+  "study_type": {
+    "value": "Retrospective dual-center study",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "deep_learning_in_mammography_dia_text_page_1_paragraph_0_part_0",
+        "page": 1,
+        "quote": "In this retrospective, Health Insurance Portability and Accountability Act-compliant study, all patients undergoing mammography in 2012 at our institution were reviewed"
+      }
+    ]
+  },
+  "dataset": {
+    "value": "Institutional mammography dataset and Breast Cancer Digital Repository (BCDR)",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "deep_learning_in_mammography_dia_text_page_1_paragraph_0_part_1",
+        "page": 1,
+        "quote": "From the publicly available Breast Cancer Digital Repository data set, patients with cancer and a matched control cohort were selected"
+      }
+    ]
+  },
+  "sample_size": {
+    "value": "3,228 examinations reviewed",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "deep_learning_in_mammography_dia_text_page_1_paragraph_0_part_0",
+        "page": 1,
+        "quote": "all patients undergoing mammography in 2012 at our institution were reviewed (n = 3228)"
+      }
+    ]
+  },
+  "models": {
+    "value": "ViDi Red (deep artificial neural network)",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "deep_learning_in_mammography_dia_table_page_5_t1_r4",
+        "page": 5,
+        "quote": "ANN Model: ViDi Red"
+      }
+    ]
+  },
+  "evaluation_metrics": {
+    "value": "AUC, sensitivity, specificity",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "deep_learning_in_mammography_dia_text_page_3_paragraph_5_part_0",
+        "page": 3,
+        "quote": "Diagnostic accuracy on the training data was AUC of 0.81 ... sensitivity/ specificity was 59.8/84.4%"
+      }
+    ]
+  },
+  "headline_results": [
+    {
+      "metric_name": "AUC",
+      "role": "training",
+      "subject": "ANN model",
+      "value": "0.81",
+      "ci": "95% CI = 0.78 to 0.84",
+      "evidence": [
+        {
+          "chunk_id": "deep_learning_in_mammography_dia_text_page_3_paragraph_5_part_0",
+          "page": 3,
+          "quote": "Diagnostic accuracy on the training data was AUC of 0.81 (95% confidence interval [CI], 0.78-0.84)"
+        }
+      ]
+    },
+    {
+      "metric_name": "AUC",
+      "role": "external_test",
+      "subject": "ANN model",
+      "value": "0.79",
+      "ci": "95% CI = 0.71 to 0.86",
+      "evidence": [
+        {
+          "chunk_id": "deep_learning_in_mammography_dia_text_page_3_paragraph_5_part_0",
+          "page": 3,
+          "quote": "performance of the trained dANN on the external test cohort (BCDR) was AUC of 0.79 (95% CI, 0.71-0.86)"
+        }
+      ]
+    },
+    {
+      "metric_name": "AUC",
+      "role": "headline",
+      "subject": "ANN model",
+      "value": "0.82",
+      "ci": "95% CI = 0.75 to 0.89",
+      "evidence": [
+        {
+          "chunk_id": "deep_learning_in_mammography_dia_text_page_4_paragraph_3_part_0",
+          "page": 4,
+          "quote": "performance of the trained model on the realistic screening population was AUC of 0.82 (95% CI, 0.75-0.89)"
+        }
+      ]
+    }
+  ],
+  "key_finding": {
+    "value": "Deep learning algorithms can detect breast cancer on mammography with high diagnostic accuracy comparable to experienced radiologists.",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "deep_learning_in_mammography_dia_text_page_6_paragraph_3_part_0",
+        "page": 6,
+        "quote": "In conclusion, we showed that deep learning algorithms designed for generic image analysis can be trained to detect breast cancer on mammography data with high diagnostic accuracy (AUC = 0.82) comparable to experienced radiologists (AUC = 0.79-0.87)."
+      }
+    ]
+  },
+  "limitations": {
+    "value": "Retrospective design at a single university hospital without a government-funded screening program, leading to potential selection bias.",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "deep_learning_in_mammography_dia_text_page_6_paragraph_1_part_0",
+        "page": 6,
+        "quote": "This in combination with the retrospective study design entails a high danger of selection bias. We thus emphasize the need for further studies in other populations."
+      }
+    ]
+  },
+  "schema_version": "1.0-lean",
+  "extraction_model": "gemini-3.5-flash-lite",
+  "extracted_at": "2026-12-27T23:54:52+00:00",
+  "completeness_score": 1.0,
+  "missing_fields": [],
+  "review_flags": []
+}

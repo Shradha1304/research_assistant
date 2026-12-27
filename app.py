@@ -89,6 +89,13 @@ def load_shared_models():
         reciprocal_rank_fusion,
         resolve_target_papers,
     )
+    from extract_profile import (
+        CORE_PROFILE_FIELDS,
+        delete_profile,
+        extract_paper_profile,
+        load_all_profiles,
+        profiles_to_dataframe,
+    )
 
     try:
         embedding_model = SentenceTransformer(
@@ -133,6 +140,11 @@ def load_shared_models():
         "normalize_question": normalize_question,
         "reciprocal_rank_fusion": reciprocal_rank_fusion,
         "resolve_target_papers": resolve_target_papers,
+        "core_profile_fields": CORE_PROFILE_FIELDS,
+        "delete_profile": delete_profile,
+        "extract_paper_profile": extract_paper_profile,
+        "load_all_profiles": load_all_profiles,
+        "profiles_to_dataframe": profiles_to_dataframe,
     }
 
 
@@ -435,6 +447,38 @@ with st.sidebar:
                         f"{stat['text_chunks']} text chunks, "
                         f"{stat['table_chunks']} table chunks"
                     )
+
+                # Auto-extract structured PaperProfile for each uploaded paper
+                if models["gemini_client"] is not None:
+                    for stat in file_stats:
+                        src = stat["source_file"]
+                        paper_chunks = [
+                            c for c in new_chunks
+                            if c.get("metadata", {}).get("source_file") == src
+                        ]
+                        status.update(
+                            label=f"Extracting structured profile for {src}...",
+                            state="running",
+                        )
+                        try:
+                            prof = models["extract_paper_profile"](
+                                src,
+                                paper_chunks,
+                                client=models["gemini_client"],
+                            )
+                            st.write(
+                                f"Profile extracted for `{src}` — "
+                                f"{int(prof.completeness_score * 100)}% complete, "
+                                f"{len(prof.headline_results)} metrics"
+                            )
+                        except Exception as p_exc:
+                            st.warning(
+                                f"Indexed `{src}`, but profile extraction failed: "
+                                f"{type(p_exc).__name__}: {p_exc}"
+                            )
+                else:
+                    st.warning("Skipped auto profile extraction (Gemini client not initialized).")
+
                 status.update(
                     label=f"Vector DB ready ({new_index.ntotal} total vectors)!",
                     state="complete",
@@ -471,6 +515,7 @@ with st.sidebar:
                             paper["source_file"],
                             embedding_model=models["embedding_model"],
                         )
+                        models["delete_profile"](paper["source_file"])
                         set_active_index(models, new_index, new_chunks)
                     st.rerun()
 
@@ -530,7 +575,9 @@ if models["gemini_error"]:
         "Check that `GEMINI_API_KEY` is set in your `.env` file."
     )
 
-tab_chat, tab_explorer = st.tabs(["💬 Ask Questions", "🧩 Chunk & Index Explorer"])
+tab_chat, tab_profiles, tab_explorer = st.tabs(
+    ["💬 Ask Questions", "📊 Paper Profiles & Compare", "🧩 Chunk & Index Explorer"]
+)
 
 # -------- TAB 1: CHAT --------
 with tab_chat:
@@ -668,7 +715,160 @@ with tab_chat:
                         st.error(f"Gemini request failed: {type(exc).__name__}: {exc}")
 
 
-# -------- TAB 2: CHUNK & INDEX EXPLORER --------
+# -------- TAB 2: PAPER PROFILES & COMPARE --------
+with tab_profiles:
+    indexed_names = [p["source_file"] for p in library]
+    profiles = [
+        p for p in models["load_all_profiles"]()
+        if p.source_file in indexed_names
+    ]
+    profile_map = {p.source_file: p for p in profiles}
+    missing_profile_papers = [name for name in indexed_names if name not in profile_map]
+
+    col_p1, col_p2, col_p3 = st.columns([2, 2, 2])
+    with col_p1:
+        st.caption(
+            f"Extracted profiles: **{len(profiles)} / {len(indexed_names)}** indexed papers"
+        )
+    with col_p2:
+        if st.button(
+            f"Extract missing ({len(missing_profile_papers)})",
+            disabled=not missing_profile_papers or models["gemini_client"] is None,
+            type="primary",
+        ):
+            with st.spinner("Extracting structured profile(s)..."):
+                for src in missing_profile_papers:
+                    p_chunks = [
+                        c for c in chunks
+                        if c.get("metadata", {}).get("source_file") == src
+                    ]
+                    try:
+                        models["extract_paper_profile"](
+                            src,
+                            p_chunks,
+                            client=models["gemini_client"],
+                            model_name=selected_model,
+                        )
+                    except Exception as exc:
+                        st.error(f"Failed for `{src}`: {type(exc).__name__}: {exc}")
+            st.rerun()
+    with col_p3:
+        if st.button(
+            "Re-extract all profiles",
+            disabled=not indexed_names or models["gemini_client"] is None,
+        ):
+            with st.spinner("Re-extracting all structured profiles..."):
+                for src in indexed_names:
+                    p_chunks = [
+                        c for c in chunks
+                        if c.get("metadata", {}).get("source_file") == src
+                    ]
+                    try:
+                        models["extract_paper_profile"](
+                            src,
+                            p_chunks,
+                            client=models["gemini_client"],
+                            model_name=selected_model,
+                        )
+                    except Exception as exc:
+                        st.error(f"Failed for `{src}`: {type(exc).__name__}: {exc}")
+            st.rerun()
+
+    if not profiles:
+        st.info("No paper profiles extracted yet. Click **Extract missing** above (or upload a new PDF to auto-extract).")
+    else:
+        st.subheader("Structured Comparison Table")
+        comp_df = models["profiles_to_dataframe"](profiles)
+        st.dataframe(comp_df, hide_index=True)
+
+        csv_bytes = comp_df.to_csv(index=False).encode("utf-8")
+        st.download_button(
+            "Download Comparison CSV",
+            data=csv_bytes,
+            file_name="paper_comparison.csv",
+            mime="text/csv",
+        )
+
+        st.divider()
+        st.subheader("Individual Paper Profiles (Evidence-Traceable)")
+
+        field_labels = {
+            "title": "Title",
+            "year": "Year",
+            "research_domain": "Research domain",
+            "study_type": "Study type",
+            "dataset": "Dataset",
+            "sample_size": "Sample size",
+            "models": "Models",
+            "evaluation_metrics": "Evaluation metrics",
+            "key_finding": "Key finding",
+            "limitations": "Limitations",
+        }
+
+        for prof in profiles:
+            header = (
+                f"{prof.source_file} · {int(prof.completeness_score * 100)}% complete · "
+                f"{len(prof.headline_results)} metrics"
+            )
+            with st.expander(header, expanded=False):
+                st.caption(
+                    f"Schema `{prof.schema_version}` · Model `{prof.extraction_model}` · "
+                    f"Extracted `{prof.extracted_at}`"
+                )
+                if prof.review_flags:
+                    st.warning("Review flags:\n- " + "\n- ".join(prof.review_flags))
+
+                for fname in models["core_profile_fields"]:
+                    field = getattr(prof, fname)
+                    label = field_labels.get(fname, fname)
+                    val_text = field.value if field.value else f"*{field.status}*"
+                    pages_str = (
+                        f" (p. {', '.join(str(e.page) for e in field.evidence)})"
+                        if field.evidence
+                        else ""
+                    )
+                    st.markdown(f"**{label}:** {val_text}{pages_str}")
+                    if field.evidence:
+                        with st.expander(f"Evidence for {label} ({len(field.evidence)})", expanded=False):
+                            for ev in field.evidence:
+                                st.caption(f"`{ev.chunk_id}` · Page {ev.page}")
+                                st.code(ev.quote, language=None)
+
+                if prof.headline_results:
+                    st.markdown("**Extracted Quantitative Results**")
+                    m_df = pd.DataFrame([
+                        {
+                            "Metric": m.metric_name,
+                            "Role": m.role,
+                            "Subject": m.subject,
+                            "Value": m.value,
+                            "CI": m.ci or "—",
+                            "Pages": ", ".join(str(e.page) for e in m.evidence) if m.evidence else "—",
+                        }
+                        for m in prof.headline_results
+                    ])
+                    st.dataframe(m_df, hide_index=True)
+
+                if st.button(
+                    f"Re-extract {prof.source_file}",
+                    key=f"reextract_{prof.paper_id}",
+                    disabled=models["gemini_client"] is None,
+                ):
+                    with st.spinner(f"Re-extracting {prof.source_file}..."):
+                        p_chunks = [
+                            c for c in chunks
+                            if c.get("metadata", {}).get("source_file") == prof.source_file
+                        ]
+                        models["extract_paper_profile"](
+                            prof.source_file,
+                            p_chunks,
+                            client=models["gemini_client"],
+                            model_name=selected_model,
+                        )
+                    st.rerun()
+
+
+# -------- TAB 3: CHUNK & INDEX EXPLORER --------
 with tab_explorer:
     if not chunks:
         st.info("No chunks available yet. Upload and process a PDF first.")

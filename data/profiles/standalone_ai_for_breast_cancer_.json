@@ -1,0 +1,184 @@
+{
+  "paper_id": "standalone_ai_for_breast_cancer_",
+  "source_file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+  "title": {
+    "value": "Stand-Alone Artificial Intelligence for Breast Cancer Detection in Mammography: Comparison With 101 Radiologists",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_0_part_0",
+        "page": 1,
+        "quote": "Stand-Alone Artificial Intelligence for Breast Cancer Detection in Mammography: Comparison With 101 Radiologists"
+      }
+    ]
+  },
+  "year": {
+    "value": "2019",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_4_part_0",
+        "page": 1,
+        "quote": "JNCI J Natl Cancer Inst (2019) 111(9): djy222"
+      }
+    ]
+  },
+  "research_domain": {
+    "value": "Breast cancer detection in mammography",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_0_part_0",
+        "page": 1,
+        "quote": "Stand-Alone Artificial Intelligence for Breast Cancer Detection in Mammography: Comparison With 101 Radiologists"
+      }
+    ]
+  },
+  "study_type": {
+    "value": "Retrospective multi-reader, multi-case study",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_0",
+        "page": 1,
+        "quote": "Nine multi-reader, multi-case study datasets previously used for different research purposes in seven countries were collected."
+      },
+      {
+        "chunk_id": "standalone_ai_for_breast_cancer__text_page_5_paragraph_2_part_0",
+        "page": 5,
+        "quote": "the main limitation of this study is that it was based on retrospective reader studies of enriched case sets."
+      }
+    ]
+  },
+  "dataset": {
+    "value": "Nine multi-reader, multi-case datasets from seven countries, systems from four vendors",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_0",
+        "page": 1,
+        "quote": "Nine multi-reader, multi-case study datasets previously used for different research purposes in seven countries were collected. Each dataset consisted of DM exams acquired with systems from four different vendors"
+      }
+    ]
+  },
+  "sample_size": {
+    "value": "2,652 examinations",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_0",
+        "page": 1,
+        "quote": "yielding a total of 2652 exams (653 malignant) and interpretations by 101 radiologists (28 296 independent interpretations)."
+      }
+    ]
+  },
+  "models": {
+    "value": "AI system based on deep learning algorithms, 101 radiologists",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_0",
+        "page": 1,
+        "quote": "interpretations by 101 radiologists (28 296 independent interpretations). An AI system analyzed these exams"
+      },
+      {
+        "chunk_id": "standalone_ai_for_breast_cancer__text_page_6_paragraph_4_part_0",
+        "page": 6,
+        "quote": "The tested AI system based on deep learning algorithms has similar performance as an average radiologist for detecting breast cancer in mammography."
+      }
+    ]
+  },
+  "evaluation_metrics": {
+    "value": "Area under the ROC curve (AUC), sensitivity, specificity",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_1",
+        "page": 1,
+        "quote": "The AI system had a 0.840 (95% confidence interval [CI] = 0.820 to 0.860) area under the ROC curve (AUC) and the average of the radiologists was 0.814"
+      },
+      {
+        "chunk_id": "standalone_ai_for_breast_cancer__text_page_4_paragraph_9_part_0",
+        "page": 4,
+        "quote": "specificities ranging from 0.49 to 0.79 and sensitivities between 0.76 and 0.84"
+      }
+    ]
+  },
+  "headline_results": [
+    {
+      "metric_name": "AUC",
+      "role": "headline",
+      "subject": "AI system",
+      "value": "0.840",
+      "ci": "95% CI = 0.820 to 0.860",
+      "evidence": [
+        {
+          "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_1",
+          "page": 1,
+          "quote": "The AI system had a 0.840 (95% confidence interval [CI] = 0.820 to 0.860) area under the ROC curve (AUC)"
+        }
+      ]
+    },
+    {
+      "metric_name": "AUC",
+      "role": "comparator",
+      "subject": "average of 101 radiologists",
+      "value": "0.814",
+      "ci": "95% CI = 0.787 to 0.841",
+      "evidence": [
+        {
+          "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_1",
+          "page": 1,
+          "quote": "and the average of the radiologists was 0.814 (95% CI = 0.787 to 0.841)"
+        }
+      ]
+    },
+    {
+      "metric_name": "AUC difference",
+      "role": "difference",
+      "subject": "AI system vs average of 101 radiologists",
+      "value": "0.026",
+      "ci": "95% CI = 0.003 to 0.055",
+      "evidence": [
+        {
+          "chunk_id": "standalone_ai_for_breast_cancer__text_page_4_paragraph_6_part_0",
+          "page": 4,
+          "quote": "The AUC difference was 0.026 (95% CI = 0.003 to 0.055), slightly higher for the AI system at the range of low and mid-specificity."
+        }
+      ]
+    }
+  ],
+  "key_finding": {
+    "value": "The evaluated stand-alone AI system achieved a breast cancer detection accuracy (AUC 0.840) statistically noninferior to the average of 101 radiologists (AUC 0.814) in a retrospective setting.",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_1",
+        "page": 1,
+        "quote": "The performance of the AI system was statistically noninferior to that of the average of the 101 radiologists."
+      }
+    ]
+  },
+  "limitations": {
+    "value": "Retrospective study based on reader studies of cancer-enriched case sets leading to a 'laboratory effect', lack of prospective screening data evaluation, and lack of analysis per lesion type or tumor characteristics from original studies.",
+    "status": "reported",
+    "evidence": [
+      {
+        "chunk_id": "standalone_ai_for_breast_cancer__text_page_5_paragraph_2_part_0",
+        "page": 5,
+        "quote": "the main limitation of this study is that it was based on retrospective reader studies of enriched case sets. Therefore, the human performance was affected by a \"laboratory effect\""
+      },
+      {
+        "chunk_id": "standalone_ai_for_breast_cancer__text_page_5_paragraph_4_part_0",
+        "page": 5,
+        "quote": "Future work, not assessed in our study due to lack of information from the original studies, is to analyze the AI system performance per lesion type, tumor characteristics, or lesion location."
+      }
+    ]
+  },
+  "schema_version": "1.0-lean",
+  "extraction_model": "gemini-3.5-flash-lite",
+  "extracted_at": "2026-12-27T23:55:26+00:00",
+  "completeness_score": 1.0,
+  "missing_fields": [],
+  "review_flags": []
+}
