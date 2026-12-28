@@ -51,6 +51,7 @@ Rules:
    - "range": range across datasets (e.g. 0.769-0.907)
    - "difference": difference between model and comparator (e.g. 0.026)
    Do NOT label a range across datasets or a significance margin (e.g. 0.05) as "headline".
+   Populate "cohort" whenever the paper reports separate results for distinct cohorts/countries (e.g. UK vs US).
 6. Keep string values concise and suitable for a side-by-side comparison table."""
 
 JSON_SCHEMA_TEMPLATE = """{
@@ -67,6 +68,7 @@ JSON_SCHEMA_TEMPLATE = """{
       "metric_name": "AUC",
       "role": "headline|comparator|subgroup|range|training|external_test|difference",
       "subject": "AI system / model / radiologists",
+      "cohort": "UK test set / US enriched dataset / screening cohort / overall or null",
       "value": "0.840",
       "ci": "95% CI = 0.820 to 0.860 or null",
       "evidence": [{"chunk_id": "...", "page": 4, "quote": "..."}]

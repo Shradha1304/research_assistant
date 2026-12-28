@@ -19,6 +19,7 @@ from comparability import (
     assess_field_comparability,
     assess_metric_comparability,
     assess_sample_size_comparability,
+    detect_within_paper_conflicts,
 )
 from comparison_schema import (
     ComparisonReport,
@@ -103,15 +104,19 @@ def compare_papers(
         )
 
     # 3. Normalize all quantitative metrics and group by (canonical_name, role)
+    all_normalized = []
     grouped_metrics = defaultdict(list)
     for p in profiles:
         for m in p.headline_results:
             nm = normalize_metric(m, p)
+            all_normalized.append(nm)
             grouped_metrics[(nm.canonical_name, nm.role)].append(nm)
+
+    within_paper_notes = detect_within_paper_conflicts(all_normalized)
 
     metric_comparisons = []
     for (metric_name, role), entries in sorted(grouped_metrics.items()):
-        m_status, m_reasons, delta_note = assess_metric_comparability(
+        m_status, m_reasons, delta_note, ci_overlap = assess_metric_comparability(
             entries, profiles_by_id
         )
         metric_comparisons.append(
@@ -120,6 +125,7 @@ def compare_papers(
                 role_scope=role,
                 entries=entries,
                 comparability=m_status,
+                ci_overlap=ci_overlap,
                 reasons=m_reasons,
                 delta_note=delta_note,
             )
@@ -143,6 +149,10 @@ def compare_papers(
                 f"value='{s.counted_entity}' vs quote='{s.quote_entity}'"
             )
 
+    for wp in within_paper_notes:
+        if wp.classification == "potential_conflict":
+            review_flags.append(f"{wp.source_file} ({wp.metric_name}): {wp.note}")
+
     report = ComparisonReport(
         generated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         papers=paper_refs,
@@ -150,6 +160,7 @@ def compare_papers(
         sample_size_comparison=sample_size_row,
         study_characteristics=char_rows,
         metric_comparisons=metric_comparisons,
+        within_paper_notes=within_paper_notes,
         missing_information=missing_info,
         review_flags=review_flags,
     )
@@ -191,6 +202,7 @@ def comparison_report_to_dataframes(report: ComparisonReport) -> Dict[str, pd.Da
                 "Role": mc.role_scope,
                 "Paper": entry.source_file,
                 "Subject": entry.subject,
+                "Cohort": entry.cohort or "—",
                 "Value": entry.raw_value,
                 "Unit": entry.unit,
                 "CI": ci_str,
@@ -248,6 +260,13 @@ def format_report_markdown(report: ComparisonReport) -> str:
             lines.append(f"  - **Span:** {mc.delta_note}")
         for reason in mc.reasons:
             lines.append(f"  - _Comparability:_ {reason}")
+
+    if report.within_paper_notes:
+        lines.extend(["", "## Within-Paper Metric Distinctions"])
+        for wp in report.within_paper_notes:
+            lines.append(
+                f"- **{wp.source_file}** (`{wp.metric_name}`, `{wp.classification}`): {wp.note}"
+            )
 
     if report.missing_information:
         lines.extend(["", "## Missing / Unclear Information"])

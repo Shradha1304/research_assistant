@@ -18,6 +18,7 @@ import pymupdf
 from build_unified_corpus import (
     clean_text,
     combine_blocks_into_paragraphs,
+    is_real_data_table,
     split_into_chunks,
 )
 
@@ -71,9 +72,9 @@ def _extract_tables_from_page(page, page_number: int, source_file: str, slug: st
             [clean_text(str(cell)) if cell is not None else "" for cell in row]
             for row in rows
         ]
-        # Drop completely empty rows
+        # Drop completely empty rows and filter out fake layout tables
         cleaned_rows = [row for row in cleaned_rows if any(row)]
-        if len(cleaned_rows) < 2:
+        if not is_real_data_table(cleaned_rows):
             continue
 
         headers = cleaned_rows[0]

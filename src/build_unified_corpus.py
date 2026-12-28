@@ -384,8 +384,52 @@ def build_text_chunks(doc, source_file, paper_id, skip_rotated_pages=None):
     return text_chunks
 
 
+def is_real_data_table(cleaned_rows):
+    """
+    Filter out false-positive layout/author/affiliation blocks emitted by
+    PyMuPDF's find_tables() while preserving real quantitative data tables.
+    """
+    if not cleaned_rows or len(cleaned_rows) < 2:
+        return False
+
+    headers = cleaned_rows[0]
+    non_empty_headers = [h for h in headers if h]
+    if len(non_empty_headers) < 2:
+        return False
+
+    # Reject author/email/DOI header blocks masquerading as table headers
+    for h in non_empty_headers:
+        if "@" in h or "http://" in h or "https://" in h:
+            return False
+        if re.search(r"\b(?:received|accepted|published\s+online)\s*:", h, re.IGNORECASE):
+            return False
+
+    # Real column headers are compact labels, not full prose sentences
+    avg_hdr_len = sum(len(h) for h in non_empty_headers) / len(non_empty_headers)
+    if avg_hdr_len > 55:
+        return False
+
+    data_rows = cleaned_rows[1:]
+    all_cells = [cell for row in data_rows for cell in row]
+    non_empty_cells = [c for c in all_cells if c]
+    if not non_empty_cells:
+        return False
+
+    # Reject excessively sparse grids
+    if len(non_empty_cells) / max(len(all_cells), 1) < 0.35:
+        return False
+
+    # Reject prose-only multi-column blocks with almost no numeric content
+    avg_cell_len = sum(len(c) for c in non_empty_cells) / len(non_empty_cells)
+    numeric_cells = sum(1 for c in non_empty_cells if re.search(r"\d", c))
+    if avg_cell_len > 85 and (numeric_cells / len(non_empty_cells)) < 0.15:
+        return False
+
+    return True
+
+
 def extract_auto_table_chunks(doc, source_file, paper_id):
-    """Automatically extract structured tables from a PDF using PyMuPDF."""
+    """Automatically extract real structured data tables from a PDF using PyMuPDF."""
     table_chunks = []
 
     for page_index in range(len(doc)):
@@ -410,7 +454,7 @@ def extract_auto_table_chunks(doc, source_file, paper_id):
                 for row in (rows or [])
             ]
             cleaned_rows = [row for row in cleaned_rows if any(row)]
-            if len(cleaned_rows) < 2 or not any(cleaned_rows[0]):
+            if not is_real_data_table(cleaned_rows):
                 continue
 
             headers = cleaned_rows[0]

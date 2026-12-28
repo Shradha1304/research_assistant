@@ -163,6 +163,7 @@ def normalize_metric(metric: HeadlineMetric, profile: PaperProfile) -> Normalize
         canonical_name=canonical,
         role=metric.role,
         subject=metric.subject,
+        cohort=metric.cohort,
         raw_value=metric.value,
         numeric_value=val,
         range_low=r_low,

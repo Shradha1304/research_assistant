@@ -1,0 +1,175 @@
+{
+  "generated_at": "2026-12-28T17:20:38+00:00",
+  "gold_dataset_version": "1.0",
+  "retrieval_quality": {
+    "cases": 7,
+    "recall_at_5": 0.738,
+    "recall_at_10": 0.917,
+    "precision_at_5": 0.314,
+    "normalized_precision_at_5": 0.738,
+    "hit_at_5": 0.857,
+    "mrr": 0.804,
+    "source_isolation_accuracy": 1.0,
+    "details": [
+      {
+        "id": "ret_p2_headline_auc",
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "precision@5": 0.4,
+        "norm_precision@5": 1.0,
+        "hit@5": 1.0,
+        "mrr": 1.0,
+        "source_ok": true
+      },
+      {
+        "id": "ret_compare_p1_p2_auc",
+        "recall@5": 0.5,
+        "recall@10": 0.75,
+        "precision@5": 0.4,
+        "norm_precision@5": 0.5,
+        "hit@5": 1.0,
+        "mrr": 0.5,
+        "source_ok": true
+      },
+      {
+        "id": "ret_compare_ci_diff",
+        "recall@5": 0.667,
+        "recall@10": 1.0,
+        "precision@5": 0.4,
+        "norm_precision@5": 0.667,
+        "hit@5": 1.0,
+        "mrr": 1.0,
+        "source_ok": true
+      },
+      {
+        "id": "ret_p1_density_cohorts",
+        "recall@5": 0.0,
+        "recall@10": 0.667,
+        "precision@5": 0.0,
+        "norm_precision@5": 0.0,
+        "hit@5": 0.0,
+        "mrr": 0.125,
+        "source_ok": true
+      },
+      {
+        "id": "ret_p2_radiologists_auc",
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "precision@5": 0.4,
+        "norm_precision@5": 1.0,
+        "hit@5": 1.0,
+        "mrr": 1.0,
+        "source_ok": true
+      },
+      {
+        "id": "ret_p1_ann_table",
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "precision@5": 0.4,
+        "norm_precision@5": 1.0,
+        "hit@5": 1.0,
+        "mrr": 1.0,
+        "source_ok": true
+      },
+      {
+        "id": "ret_p1_matched_control_table",
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "precision@5": 0.2,
+        "norm_precision@5": 1.0,
+        "hit@5": 1.0,
+        "mrr": 1.0,
+        "source_ok": true
+      }
+    ]
+  },
+  "extraction_quality": {
+    "field_precision": 1.0,
+    "field_recall": 1.0,
+    "numeric_extraction_accuracy": 1.0,
+    "evidence_attribution_accuracy": 0.962,
+    "unit_entity_accuracy": 0.5,
+    "details": [
+      {
+        "source_file": "deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf",
+        "field_coverage": 1.0,
+        "evidence_coverage": 0.92,
+        "extraction_accuracy": 0.85,
+        "sample_size_entity_ok": false,
+        "review_flags": 2
+      },
+      {
+        "source_file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+        "field_coverage": 1.0,
+        "evidence_coverage": 1.0,
+        "extraction_accuracy": 0.92,
+        "sample_size_entity_ok": true,
+        "review_flags": 1
+      }
+    ]
+  },
+  "comparison_quality": {
+    "comparability_classification_accuracy": 1.0,
+    "metric_role_classification_accuracy": 1.0,
+    "false_comparability_rate": 0.0,
+    "conflict_detection_accuracy": 1.0,
+    "details": [
+      {
+        "id": "cmp_patients_vs_exams",
+        "expected": "not_directly_comparable",
+        "got": "not_directly_comparable",
+        "ok": true
+      },
+      {
+        "id": "cmp_same_entity_exams",
+        "expected": "directly_comparable",
+        "got": "directly_comparable",
+        "ok": true
+      },
+      {
+        "id": "cmp_mixed_units",
+        "expected": "not_directly_comparable",
+        "got": "not_directly_comparable",
+        "ok": true
+      },
+      {
+        "id": "cmp_mixed_roles",
+        "expected": "not_directly_comparable",
+        "got": "not_directly_comparable",
+        "ok": true
+      },
+      {
+        "id": "cmp_different_operating_points",
+        "expected": "not_directly_comparable",
+        "got": "not_directly_comparable",
+        "ok": true
+      },
+      {
+        "id": "cmp_same_unit_sensitivity_partial",
+        "expected": "partially_comparable",
+        "got": "partially_comparable",
+        "ok": true
+      },
+      {
+        "id": "cmp_matching_auc_direct",
+        "expected": "directly_comparable",
+        "got": "directly_comparable",
+        "ok": true
+      },
+      {
+        "id": "cmp_screening_vs_diagnostic",
+        "expected": "partially_comparable",
+        "got": "partially_comparable",
+        "ok": true
+      }
+    ]
+  },
+  "gap_quality": {
+    "scientific_findings": 6,
+    "data_quality_issues_separated": 1,
+    "unsupported_gap_rate": 0.0,
+    "overclaim_detection_accuracy": 1.0,
+    "evidence_traceability": 1.0,
+    "observation_vs_hypothesis_accuracy": 1.0
+  }
+}

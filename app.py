@@ -101,6 +101,11 @@ def load_shared_models():
         comparison_report_to_dataframes,
         format_report_markdown,
     )
+    from gap_reporter import (
+        format_gap_report_markdown,
+        gap_report_to_dataframe,
+        run_gap_analysis,
+    )
 
     try:
         embedding_model = SentenceTransformer(
@@ -153,6 +158,9 @@ def load_shared_models():
         "compare_papers": compare_papers,
         "comparison_report_to_dataframes": comparison_report_to_dataframes,
         "format_report_markdown": format_report_markdown,
+        "run_gap_analysis": run_gap_analysis,
+        "gap_report_to_dataframe": gap_report_to_dataframe,
+        "format_gap_report_markdown": format_gap_report_markdown,
     }
 
 
@@ -507,8 +515,10 @@ with st.sidebar:
     else:
         for paper in library:
             col_info, col_del = st.columns([5, 1])
+            alias_label = models["get_paper_aliases"](chunks).get(paper["source_file"], "")
             with col_info:
-                st.markdown(f"**{paper['source_file']}**")
+                prefix = f"**{alias_label}:** " if alias_label else ""
+                st.markdown(f"{prefix}**{paper['source_file']}**")
                 st.caption(
                     f"{paper['pages']} pages · "
                     f"{paper['text_chunks']} text · "
@@ -831,6 +841,14 @@ with tab_profiles:
                 for r in mc.reasons:
                     st.caption(f"  {r}")
 
+            if report.within_paper_notes:
+                with st.expander(f"Within-Paper Metric Distinctions ({len(report.within_paper_notes)})", expanded=False):
+                    for wp in report.within_paper_notes:
+                        if wp.classification == "potential_conflict":
+                            st.warning(f"**{wp.source_file}** (`{wp.metric_name}`): {wp.note}")
+                        else:
+                            st.info(f"**{wp.source_file}** (`{wp.metric_name}`): {wp.note}")
+
             if report.review_flags:
                 with st.expander(f"Comparison Review Flags ({len(report.review_flags)})", expanded=False):
                     for fl in report.review_flags:
@@ -849,6 +867,63 @@ with tab_profiles:
                     "Download Comparison JSON",
                     data=report.model_dump_json(indent=2).encode("utf-8"),
                     file_name="comparison_report.json",
+                    mime="application/json",
+                )
+
+            st.divider()
+            st.subheader("Research Gap Analysis")
+            gap_report = models["run_gap_analysis"](profiles, comparison=report)
+            st.info(gap_report.scope_disclaimer)
+
+            g1, g2, g3, g4 = st.columns(4)
+            g1.metric("Observed Gaps", gap_report.observed_count)
+            g2.metric("Potential Gaps", gap_report.potential_count)
+            g3.metric("Research Hypotheses", gap_report.hypothesis_count)
+            g4.metric("Data-Quality Issues", gap_report.data_quality_count)
+
+            gap_df = models["gap_report_to_dataframe"](gap_report)
+            st.dataframe(gap_df, hide_index=True)
+
+            for gf in gap_report.findings:
+                with st.expander(
+                    f"[{gf.gap_id}] {gf.title} · `{gf.level}` · validation=`{gf.validation_status}`",
+                    expanded=False,
+                ):
+                    st.markdown(gf.description)
+                    if gf.supporting_gap_ids:
+                        st.caption(f"Motivated by: {', '.join(gf.supporting_gap_ids)}")
+                    if gf.suggested_direction:
+                        st.markdown(f"**Suggested direction:** {gf.suggested_direction}")
+                    if gf.validation_notes:
+                        st.caption("Validation notes: " + " | ".join(gf.validation_notes))
+                    if gf.evidence:
+                        for ev in gf.evidence:
+                            st.caption(f"`{ev.chunk_id}` · Page {ev.page}")
+                            st.code(ev.quote, language=None)
+
+            if gap_report.data_quality_issues:
+                with st.expander(
+                    f"Input Data-Quality Issues ({gap_report.data_quality_count}) — not scientific research gaps",
+                    expanded=False,
+                ):
+                    for dq in gap_report.data_quality_issues:
+                        st.warning(f"**[{dq.gap_id}] {dq.title}:** {dq.description}")
+                        if dq.suggested_direction:
+                            st.caption(dq.suggested_direction)
+
+            g_md, g_json = st.columns(2)
+            with g_md:
+                st.download_button(
+                    "Download Gap Report Markdown",
+                    data=models["format_gap_report_markdown"](gap_report).encode("utf-8"),
+                    file_name="gap_report.md",
+                    mime="text/markdown",
+                )
+            with g_json:
+                st.download_button(
+                    "Download Gap Report JSON",
+                    data=gap_report.model_dump_json(indent=2).encode("utf-8"),
+                    file_name="gap_report.json",
                     mime="application/json",
                 )
 
@@ -930,6 +1005,7 @@ with tab_profiles:
                             "Metric": m.metric_name,
                             "Role": m.role,
                             "Subject": m.subject,
+                            "Cohort": m.cohort or "—",
                             "Value": m.value,
                             "CI": m.ci or "—",
                             "Strength": m.evidence_strength,

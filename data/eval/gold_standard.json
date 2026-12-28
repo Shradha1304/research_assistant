@@ -1,0 +1,225 @@
+{
+  "dataset_version": "1.0",
+  "description": "Manually verified gold-standard benchmark for ResearchLens across Retrieval, Extraction, Comparison, and Research Gap quality. Append new cases as more papers are added.",
+  "retrieval_cases": [
+    {
+      "id": "ret_p2_headline_auc",
+      "question": "What was the AUC reported in Paper 2?",
+      "relevant_chunk_ids": [
+        "standalone_ai_for_breast_cancer__text_page_4_paragraph_6_part_0",
+        "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_1"
+      ],
+      "expected_papers": [
+        "standalone_ai_for_breast_cancer_detection_in_mamography.pdf"
+      ],
+      "must_isolate": true
+    },
+    {
+      "id": "ret_compare_p1_p2_auc",
+      "question": "Compare the AUC values reported in Paper 1 and Paper 2.",
+      "relevant_chunk_ids": [
+        "deep_learning_in_mammography_dia_text_page_4_paragraph_3_part_0",
+        "deep_learning_in_mammography_dia_text_page_6_paragraph_3_part_0",
+        "standalone_ai_for_breast_cancer__text_page_4_paragraph_6_part_0",
+        "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_1"
+      ],
+      "expected_papers": [
+        "deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf",
+        "standalone_ai_for_breast_cancer_detection_in_mamography.pdf"
+      ],
+      "must_isolate": false
+    },
+    {
+      "id": "ret_compare_ci_diff",
+      "question": "What were the AUC values, confidence intervals and differences reported in both papers?",
+      "relevant_chunk_ids": [
+        "deep_learning_in_mammography_dia_text_page_3_paragraph_5_part_0",
+        "deep_learning_in_mammography_dia_text_page_4_paragraph_3_part_0",
+        "standalone_ai_for_breast_cancer__text_page_4_paragraph_6_part_0"
+      ],
+      "expected_papers": [
+        "deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf",
+        "standalone_ai_for_breast_cancer_detection_in_mamography.pdf"
+      ],
+      "must_isolate": false
+    },
+    {
+      "id": "ret_p1_density_cohorts",
+      "question": "In deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf, what was the breast density distribution (A, B, C, D) in the pathological cohort and the full control cohort?",
+      "relevant_chunk_ids": [
+        "deep_learning_in_mammography_dia_text_page_4_paragraph_4_part_0",
+        "deep_learning_in_mammography_dia_table_page_4_t1_r1",
+        "deep_learning_in_mammography_dia_table_page_4_t1_r3"
+      ],
+      "expected_papers": [
+        "deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf"
+      ],
+      "must_isolate": true
+    },
+    {
+      "id": "ret_p2_radiologists_auc",
+      "question": "In standalone_ai_for_breast_cancer_detection_in_mamography.pdf, how many radiologists were compared to the AI system, and what overall AUC did the AI system achieve?",
+      "relevant_chunk_ids": [
+        "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_1",
+        "standalone_ai_for_breast_cancer__text_page_4_paragraph_6_part_0"
+      ],
+      "expected_papers": [
+        "standalone_ai_for_breast_cancer_detection_in_mamography.pdf"
+      ],
+      "must_isolate": true
+    },
+    {
+      "id": "ret_p1_ann_table",
+      "question": "From the ANN model comparison table, what AUC and number of training cases are reported for Kallenberg et al and Sun et al?",
+      "relevant_chunk_ids": [
+        "deep_learning_in_mammography_dia_table_page_5_t1_r6",
+        "deep_learning_in_mammography_dia_table_page_5_t1_r5"
+      ],
+      "expected_papers": [
+        "deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf"
+      ],
+      "must_isolate": true
+    },
+    {
+      "id": "ret_p1_matched_control_table",
+      "question": "What are the exact counts for breast density A, B, C, and D in the matched control cohort?",
+      "relevant_chunk_ids": [
+        "deep_learning_in_mammography_dia_table_page_4_t1_r2"
+      ],
+      "expected_papers": [
+        "deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf"
+      ],
+      "must_isolate": true
+    }
+  ],
+  "extraction_gold": [
+    {
+      "source_file": "deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf",
+      "expected_reported_fields": [
+        "title",
+        "year",
+        "research_domain",
+        "study_type",
+        "dataset",
+        "sample_size",
+        "models",
+        "evaluation_metrics",
+        "key_finding",
+        "limitations"
+      ],
+      "expected_sample_size_number": 3228,
+      "expected_sample_size_entity_in_quote": "patients",
+      "expected_metrics": [
+        { "canonical_name": "AUC", "role": "training", "value": "0.81", "page": 3 },
+        { "canonical_name": "AUC", "role": "external_test", "value": "0.79", "page": 3 },
+        { "canonical_name": "AUC", "role": "headline", "value": "0.82", "page": 4 }
+      ]
+    },
+    {
+      "source_file": "standalone_ai_for_breast_cancer_detection_in_mamography.pdf",
+      "expected_reported_fields": [
+        "title",
+        "year",
+        "research_domain",
+        "study_type",
+        "dataset",
+        "sample_size",
+        "models",
+        "evaluation_metrics",
+        "key_finding",
+        "limitations"
+      ],
+      "expected_sample_size_number": 2652,
+      "expected_sample_size_entity_in_quote": "examinations",
+      "expected_metrics": [
+        { "canonical_name": "AUC", "role": "headline", "value": "0.840", "page": 1 },
+        { "canonical_name": "AUC", "role": "comparator", "value": "0.814", "page": 1 },
+        { "canonical_name": "AUC_difference", "role": "difference", "value": "0.026", "page": 4 }
+      ]
+    }
+  ],
+  "comparison_cases": [
+    {
+      "id": "cmp_patients_vs_exams",
+      "type": "sample_size",
+      "expected_status": "not_directly_comparable",
+      "sizes": [
+        { "paper_id": "a", "source_file": "a.pdf", "raw_value": "3,228 patients", "numeric_value": 3228, "counted_entity": "patients", "quote_entity": "patients", "evidence_strength": "strong" },
+        { "paper_id": "b", "source_file": "b.pdf", "raw_value": "2,652 examinations", "numeric_value": 2652, "counted_entity": "examinations", "quote_entity": "examinations", "evidence_strength": "strong" }
+      ]
+    },
+    {
+      "id": "cmp_same_entity_exams",
+      "type": "sample_size",
+      "expected_status": "directly_comparable",
+      "sizes": [
+        { "paper_id": "a", "source_file": "a.pdf", "raw_value": "1,200 examinations", "numeric_value": 1200, "counted_entity": "examinations", "quote_entity": "examinations", "evidence_strength": "strong" },
+        { "paper_id": "b", "source_file": "b.pdf", "raw_value": "2,652 exams", "numeric_value": 2652, "counted_entity": "examinations", "quote_entity": "examinations", "evidence_strength": "strong" }
+      ]
+    },
+    {
+      "id": "cmp_mixed_units",
+      "type": "metric",
+      "expected_status": "not_directly_comparable",
+      "metrics": [
+        { "paper_id": "a", "source_file": "a.pdf", "raw_metric_name": "Sensitivity", "canonical_name": "Sensitivity", "role": "headline", "subject": "AI", "raw_value": "90%", "numeric_value": 90.0, "unit": "percent", "evidence_strength": "strong" },
+        { "paper_id": "b", "source_file": "b.pdf", "raw_metric_name": "Sensitivity", "canonical_name": "Sensitivity", "role": "headline", "subject": "AI", "raw_value": "0.85", "numeric_value": 0.85, "unit": "score", "evidence_strength": "strong" }
+      ]
+    },
+    {
+      "id": "cmp_mixed_roles",
+      "type": "metric",
+      "expected_status": "not_directly_comparable",
+      "metrics": [
+        { "paper_id": "a", "source_file": "a.pdf", "raw_metric_name": "AUC", "canonical_name": "AUC", "role": "headline", "subject": "AI", "raw_value": "0.84", "numeric_value": 0.84, "unit": "score", "evidence_strength": "strong" },
+        { "paper_id": "b", "source_file": "b.pdf", "raw_metric_name": "AUC", "canonical_name": "AUC", "role": "training", "subject": "AI", "raw_value": "0.85", "numeric_value": 0.85, "unit": "score", "evidence_strength": "strong" }
+      ]
+    },
+    {
+      "id": "cmp_different_operating_points",
+      "type": "metric",
+      "expected_status": "not_directly_comparable",
+      "metrics": [
+        { "paper_id": "a", "source_file": "a.pdf", "raw_metric_name": "Sensitivity", "canonical_name": "Sensitivity", "role": "headline", "subject": "AI", "raw_value": "90%", "numeric_value": 90.0, "unit": "percent", "evidence_strength": "strong", "quote": "Sensitivity was 90% at threshold = 0.5" },
+        { "paper_id": "b", "source_file": "b.pdf", "raw_metric_name": "Sensitivity", "canonical_name": "Sensitivity", "role": "headline", "subject": "AI", "raw_value": "85%", "numeric_value": 85.0, "unit": "percent", "evidence_strength": "strong", "quote": "Sensitivity was 85% at threshold = 0.7" }
+      ]
+    },
+    {
+      "id": "cmp_same_unit_sensitivity_partial",
+      "type": "metric",
+      "expected_status": "partially_comparable",
+      "metrics": [
+        { "paper_id": "a", "source_file": "a.pdf", "raw_metric_name": "Sensitivity", "canonical_name": "Sensitivity", "role": "headline", "subject": "AI", "raw_value": "90%", "numeric_value": 90.0, "unit": "percent", "evidence_strength": "strong" },
+        { "paper_id": "b", "source_file": "b.pdf", "raw_metric_name": "Sensitivity", "canonical_name": "Sensitivity", "role": "headline", "subject": "AI", "raw_value": "85%", "numeric_value": 85.0, "unit": "percent", "evidence_strength": "strong" }
+      ]
+    },
+    {
+      "id": "cmp_matching_auc_direct",
+      "type": "metric",
+      "expected_status": "directly_comparable",
+      "metrics": [
+        { "paper_id": "a", "source_file": "a.pdf", "raw_metric_name": "AUC", "canonical_name": "AUC", "role": "headline", "subject": "AI", "raw_value": "0.84", "numeric_value": 0.84, "unit": "score", "evidence_strength": "strong" },
+        { "paper_id": "b", "source_file": "b.pdf", "raw_metric_name": "AUC", "canonical_name": "AUC", "role": "headline", "subject": "AI", "raw_value": "0.86", "numeric_value": 0.86, "unit": "score", "evidence_strength": "strong" }
+      ],
+      "study_types": { "a": "Retrospective validation", "b": "Retrospective validation" }
+    },
+    {
+      "id": "cmp_screening_vs_diagnostic",
+      "type": "metric",
+      "expected_status": "partially_comparable",
+      "metrics": [
+        { "paper_id": "a", "source_file": "a.pdf", "raw_metric_name": "AUC", "canonical_name": "AUC", "role": "headline", "subject": "AI", "raw_value": "0.82", "numeric_value": 0.82, "unit": "score", "ci_low": 0.75, "ci_high": 0.89, "evidence_strength": "strong" },
+        { "paper_id": "b", "source_file": "b.pdf", "raw_metric_name": "AUC", "canonical_name": "AUC", "role": "headline", "subject": "AI", "raw_value": "0.84", "numeric_value": 0.84, "unit": "score", "ci_low": 0.82, "ci_high": 0.86, "evidence_strength": "strong" }
+      ],
+      "datasets": { "a": "Screening population mammography", "b": "Diagnostic cohort of symptomatic patients" },
+      "expect_ci_overlap": true
+    }
+  ],
+  "overclaim_cases": [
+    { "text": "No study has ever evaluated this architecture on screening mammography.", "expect_flagged": true },
+    { "text": "This is a proven gap in the literature requiring urgent research.", "expect_flagged": true },
+    { "text": "This remains an unexplored field.", "expect_flagged": true },
+    { "text": "Within the analyzed sample, both studies used retrospective evaluations.", "expect_flagged": false },
+    { "text": "Further literature review is needed to confirm whether this pattern holds more broadly.", "expect_flagged": false }
+  ]
+}

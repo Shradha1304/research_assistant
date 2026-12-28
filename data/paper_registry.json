@@ -1,0 +1,27 @@
+{
+  "deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf": {
+    "number": 1,
+    "alias": "Paper 1",
+    "paper_id": "deep_learning_in_mammography_dia"
+  },
+  "standalone_ai_for_breast_cancer_detection_in_mamography.pdf": {
+    "number": 2,
+    "alias": "Paper 2",
+    "paper_id": "standalone_ai_for_breast_cancer_"
+  },
+  "Breast_Cancer_Classification_Using_Deep_Learning_Approaches_and_Histopathology_Image_A_Comparison_Study.pdf": {
+    "number": 3,
+    "alias": "Paper 3",
+    "paper_id": "breast_cancer_classification_usi"
+  },
+  "Impact of artificial intelligence in breast cancer screening with mammography.pdf": {
+    "number": 4,
+    "alias": "Paper 4",
+    "paper_id": "impact_of_artificial_intelligenc"
+  },
+  "International evaluation of an AI system for breast cancer screening.pdf": {
+    "number": 5,
+    "alias": "Paper 5",
+    "paper_id": "international_evaluation_of_an_a"
+  }
+}

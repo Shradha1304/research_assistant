@@ -1,0 +1,159 @@
+{
+  "paper_id": "breast_cancer_classification_usi",
+  "source_file": "Breast_Cancer_Classification_Using_Deep_Learning_Approaches_and_Histopathology_Image_A_Comparison_Study.pdf",
+  "title": {
+    "value": "Breast Cancer Classification Using Deep Learning Approaches and Histopathology Image: A Comparison Study",
+    "status": "reported",
+    "evidence_strength": "strong",
+    "evidence": [
+      {
+        "chunk_id": "breast_cancer_classification_usi_text_page_1_paragraph_1_part_0",
+        "page": 1,
+        "quote": "Breast Cancer Classification Using Deep Learning Approaches and Histopathology Image: A Comparison Study"
+      }
+    ]
+  },
+  "year": {
+    "value": "2020",
+    "status": "reported",
+    "evidence_strength": "strong",
+    "evidence": [
+      {
+        "chunk_id": "breast_cancer_classification_usi_text_page_1_paragraph_0_part_0",
+        "page": 1,
+        "quote": "Received September 8, 2020, accepted September 28, 2020, date of publication October 9, 2020"
+      }
+    ]
+  },
+  "research_domain": {
+    "value": "Breast cancer histopathology image classification using deep learning",
+    "status": "reported",
+    "evidence_strength": "moderate",
+    "evidence": [
+      {
+        "chunk_id": "breast_cancer_classification_usi_text_page_1_paragraph_1_part_0",
+        "page": 1,
+        "quote": "Breast Cancer Classification Using Deep Learning Approaches and Histopathology Image: A Comparison Study"
+      }
+    ]
+  },
+  "study_type": {
+    "value": "Comparison and evaluation study",
+    "status": "reported",
+    "evidence_strength": "moderate",
+    "evidence": [
+      {
+        "chunk_id": "breast_cancer_classification_usi_text_page_1_paragraph_2_part_0",
+        "page": 1,
+        "quote": "This paper has a two-fold purpose. The first aim is to investigate the various deep learning models in classifying breast cancer histopathology images."
+      }
+    ]
+  },
+  "dataset": {
+    "value": "BreakHis, BACH, and BISQUE databases",
+    "status": "reported",
+    "evidence_strength": "interpretive",
+    "evidence": [
+      {
+        "chunk_id": "breast_cancer_classification_usi_text_page_1_paragraph_2_part_1",
+        "page": 1,
+        "quote": "These models were examined for the binary, and eight classifications on BreakHis, a breast cancer histopathology image database. Furthermore, the BACH database was used to investigate these models for four classifications."
+      },
+      {
+        "chunk_id": "breast_cancer_classification_usi_text_page_14_paragraph_3_part_0",
+        "page": 14,
+        "quote": "In another study, ResNeXt-50 was examined by using the combination of BACH and BISQUE databases [33]."
+      }
+    ]
+  },
+  "sample_size": {
+    "value": null,
+    "status": "not_reported",
+    "evidence_strength": "unverified",
+    "evidence": []
+  },
+  "models": {
+    "value": "ResNeXt, Dual Path Net (DPN), SENet, NASNet, Inception-ResNet-V2, Inception-V3, ResNet",
+    "status": "reported",
+    "evidence_strength": "unverified",
+    "evidence": [
+      {
+        "chunk_id": "breast_cancer_classification_usi_text_page_1_paragraph_2_part_1",
+        "page": 1,
+        "quote": "The models like ResNeXt, Dual Path Net, SENet, and NASNet had been identified with the most cutting-edge results for the ImageNet database."
+      }
+    ]
+  },
+  "evaluation_metrics": {
+    "value": "Accuracy",
+    "status": "reported",
+    "evidence_strength": "moderate",
+    "evidence": [
+      {
+        "chunk_id": "breast_cancer_classification_usi_text_page_14_paragraph_3_part_0",
+        "page": 14,
+        "quote": "This model gained the lowest accuracy score (81%) among all the studies (Table 2)."
+      }
+    ]
+  },
+  "headline_results": [
+    {
+      "metric_name": "Accuracy",
+      "role": "headline",
+      "subject": "SENet-154",
+      "value": "highest accuracy results",
+      "ci": null,
+      "evidence_strength": "strong",
+      "evidence": [
+        {
+          "chunk_id": "breast_cancer_classification_usi_text_page_18_paragraph_4_part_0",
+          "page": 18,
+          "quote": "Among all the examinations, SENet- 154 showed the highest accuracy results."
+        }
+      ]
+    }
+  ],
+  "key_finding": {
+    "value": "SENet-154 showed the highest accuracy results among all examined deep learning models for breast cancer histopathology image classification.",
+    "status": "reported",
+    "evidence_strength": "interpretive",
+    "evidence": [
+      {
+        "chunk_id": "breast_cancer_classification_usi_text_page_18_paragraph_4_part_0",
+        "page": 18,
+        "quote": "Among all the examinations, SENet- 154 showed the highest accuracy results."
+      }
+    ]
+  },
+  "limitations": {
+    "value": "Training models from scratch is constrained by computational costs, convergence problems, insufficient labeled data, and hardware limitations for large datasets.",
+    "status": "reported",
+    "evidence_strength": "interpretive",
+    "evidence": [
+      {
+        "chunk_id": "breast_cancer_classification_usi_text_page_10_paragraph_0_part_0",
+        "page": 10,
+        "quote": "scratch is not the most practical strategy due to the computational costs, convergence problems, and the insufficient number of high-quality labeled pathology images"
+      }
+    ]
+  },
+  "schema_version": "1.1-lean",
+  "extraction_model": "gemini-3.5-flash-lite",
+  "extracted_at": "2026-12-28T16:49:05+00:00",
+  "field_coverage": 1.0,
+  "evidence_coverage": 1.0,
+  "extraction_accuracy": 0.9,
+  "missing_fields": [
+    "sample_size"
+  ],
+  "unclear_fields": [],
+  "strength_counts": {
+    "strong": 3,
+    "moderate": 3,
+    "interpretive": 3,
+    "unverified": 1
+  },
+  "review_flags": [
+    "models: numeric token(s) ['2', '3'] not found in cited quote(s)"
+  ]
+}

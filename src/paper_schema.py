@@ -12,7 +12,7 @@ completeness scores:
 from typing import List, Literal, Optional
 from pydantic import BaseModel, Field
 
-SCHEMA_VERSION = "1.1-lean"
+SCHEMA_VERSION = "1.2-lean"
 
 FieldStatus = Literal["reported", "not_reported", "unclear"]
 EvidenceStrength = Literal["strong", "moderate", "interpretive", "unverified"]
@@ -50,6 +50,10 @@ class HeadlineMetric(BaseModel):
     metric_name: str = Field(..., description="Normalized metric name, e.g. AUC, Sensitivity, Specificity.")
     role: MetricRole = "headline"
     subject: str = Field(..., description="What/whom the metric evaluates, e.g. AI system, 101 radiologists.")
+    cohort: Optional[str] = Field(
+        default=None,
+        description="Specific cohort, dataset, or country evaluated, e.g. UK test set, US enriched dataset, BCDR.",
+    )
     value: str = Field(..., description="Reported value or range, e.g. 0.840 or 0.769-0.907.")
     ci: Optional[str] = Field(default=None, description="Confidence interval if reported, e.g. 95% CI = 0.820 to 0.860.")
     evidence_strength: EvidenceStrength = "unverified"

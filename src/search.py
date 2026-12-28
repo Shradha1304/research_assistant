@@ -14,6 +14,7 @@ from generator import (
     get_client as get_gemini_client,
     stream_answer,
 )
+from paper_registry import get_aliases_for_files, resolve_alias_to_file
 from reranker import (
     RERANKER_MODEL_NAME,
     is_metric_question,
@@ -212,11 +213,8 @@ def get_indexed_papers(chunks):
 
 
 def get_paper_aliases(chunks):
-    """Return deterministic alias mapping {source_file: 'Paper N'}."""
-    return {
-        paper: f"Paper {idx}"
-        for idx, paper in enumerate(get_indexed_papers(chunks), start=1)
-    }
+    """Return persistent alias mapping {source_file: 'Paper N'}."""
+    return get_aliases_for_files(get_indexed_papers(chunks))
 
 
 def is_comparative_question(question):
@@ -259,11 +257,11 @@ def resolve_target_papers(question, chunks):
         if paper.lower() in q_lower:
             matched.append(paper)
 
-    # 2. "Paper 1", "Paper 2", ... aliases mapped to sorted paper list
+    # 2. "Paper 1", "Paper 2", ... aliases resolved via persistent registry
     for match in re.finditer(r"\bpaper\s*(\d+)\b", q_lower):
-        idx = int(match.group(1)) - 1
-        if 0 <= idx < len(papers) and papers[idx] not in matched:
-            matched.append(papers[idx])
+        resolved = resolve_alias_to_file(int(match.group(1)), papers)
+        if resolved and resolved not in matched:
+            matched.append(resolved)
 
     comparative = is_comparative_question(question)
 
@@ -962,9 +960,10 @@ def main():
     index, chunks, model = load_components()
     t_core = time.perf_counter() - t0
     papers = get_indexed_papers(chunks)
+    aliases = get_paper_aliases(chunks)
     print(f"FAISS + embedding model loaded in {t_core:.2f}s ({len(chunks)} chunks across {len(papers)} paper(s)).")
-    for idx, paper in enumerate(papers, start=1):
-        print(f"  Paper {idx}: {paper}")
+    for paper in sorted(papers, key=lambda p: int(aliases[p].split()[-1])):
+        print(f"  {aliases[paper]}: {paper}")
 
     t0 = time.perf_counter()
     bm25 = build_bm25_index(chunks)

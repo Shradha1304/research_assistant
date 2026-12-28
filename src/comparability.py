@@ -6,6 +6,7 @@ papers contain a value for the same field. First determine whether the values
 measure the same entity, unit, role, and compatible evaluation setting.
 """
 
+from collections import defaultdict
 import re
 from typing import Dict, List, Optional, Tuple
 
@@ -13,6 +14,7 @@ from comparison_schema import (
     ComparabilityStatus,
     NormalizedMetric,
     NormalizedSampleSize,
+    WithinPaperMetricNote,
 )
 from paper_schema import PaperProfile
 
@@ -31,6 +33,7 @@ def _study_context_signature(profile: PaperProfile) -> Dict[str, bool]:
         "mrmc": bool(re.search(r"multi-?reader|mrmc|reader\s+stud", combined)),
         "enriched": bool(re.search(r"enriched|laboratory\s+effect", combined)),
         "screening": bool(re.search(r"screening\s+population|screening\s+program", combined)),
+        "diagnostic": bool(re.search(r"\bdiagnostic\s+(?:cohort|population|setting|work-?up)|symptomatic\b", combined)),
         "prospective": bool(re.search(r"\bprospective\b", combined)) and not bool(
             re.search(r"lack\s+of\s+prospective|retrospective", combined)
         ),
@@ -87,19 +90,145 @@ def assess_sample_size_comparability(
     ]
 
 
+def check_ci_overlap(metrics: List[NormalizedMetric]) -> Optional[bool]:
+    """
+    Return True if any two reported confidence intervals overlap, False if
+    all reported CIs are strictly disjoint, or None if fewer than two CIs exist.
+    """
+    with_ci = [
+        m for m in metrics
+        if m.ci_low is not None and m.ci_high is not None
+    ]
+    if len(with_ci) < 2:
+        return None
+    for i in range(len(with_ci)):
+        for j in range(i + 1, len(with_ci)):
+            if with_ci[i].paper_id == with_ci[j].paper_id:
+                continue
+            lo = max(with_ci[i].ci_low, with_ci[j].ci_low)
+            hi = min(with_ci[i].ci_high, with_ci[j].ci_high)
+            if lo <= hi:
+                return True
+    return False
+
+
+def _extract_operating_point(metric: NormalizedMetric) -> Optional[str]:
+    """Extract operating-point / threshold markers from a metric's quote/context."""
+    text = " ".join([metric.evaluation_context] + [ev.quote for ev in metric.evidence])
+    patterns = [
+        r"bi-?rads\s*(?:>=|≥|>|three\s+and\s+over|\d)",
+        r"threshold\s*[=:]?\s*\d+(?:\.\d+)?",
+        r"at\s+\d+(?:\.\d+)?%\s*(?:specificity|sensitivity)",
+        r"cutoff\s*[=:]?\s*\d+(?:\.\d+)?",
+    ]
+    for pat in patterns:
+        match = re.search(pat, text, re.IGNORECASE)
+        if match:
+            return re.sub(r"\s+", " ", match.group(0).lower()).strip()
+    return None
+
+
+def detect_within_paper_conflicts(
+    metrics: List[NormalizedMetric],
+) -> List[WithinPaperMetricNote]:
+    """
+    Identify papers reporting multiple values for the same canonical metric.
+
+    Distinguishes:
+      - 'distinct_roles': expected separation (e.g., training 0.81 vs external_test 0.79 vs headline 0.82)
+      - 'potential_conflict': different numeric values under the SAME (paper, metric, role, subject)
+    """
+    by_paper_metric = defaultdict(list)
+    for m in metrics:
+        by_paper_metric[(m.source_file, m.canonical_name)].append(m)
+
+    notes = []
+    for (source_file, metric_name), entries in sorted(by_paper_metric.items()):
+        if len(entries) < 2:
+            continue
+
+        # Check for true conflict: identical (role, subject, cohort) with different values
+        by_slot = defaultdict(list)
+        for e in entries:
+            cohort_key = (e.cohort or "").strip().lower()
+            by_slot[(e.role, e.subject.strip().lower(), cohort_key)].append(e)
+
+        conflicts = []
+        for (role, subj, cohort_key), slot_entries in by_slot.items():
+            vals = {e.numeric_value for e in slot_entries if e.numeric_value is not None}
+            if len(vals) > 1:
+                cohort_txt = f", cohort='{cohort_key}'" if cohort_key else ""
+                conflicts.append((role, subj, cohort_txt, sorted(vals)))
+
+        distinct_cohorts = {
+            (e.cohort or "").strip()
+            for e in entries
+            if (e.cohort or "").strip()
+        }
+
+        if conflicts:
+            detail = "; ".join(
+                f"role='{r}', subject='{s}'{ct} has conflicting values {vs}"
+                for r, s, ct, vs in conflicts
+            )
+            notes.append(
+                WithinPaperMetricNote(
+                    source_file=source_file,
+                    metric_name=metric_name,
+                    classification="potential_conflict",
+                    entries=entries,
+                    note=f"Potential within-paper conflict detected: {detail}.",
+                )
+            )
+        elif len(distinct_cohorts) > 1:
+            cohort_summary = ", ".join(
+                f"{e.cohort or e.role}={e.raw_value}" for e in entries
+            )
+            notes.append(
+                WithinPaperMetricNote(
+                    source_file=source_file,
+                    metric_name=metric_name,
+                    classification="distinct_cohorts",
+                    entries=entries,
+                    note=(
+                        f"Preserved distinct reported {metric_name} values across cohorts: "
+                        f"{cohort_summary} (do not treat separate cohorts as conflicting)."
+                    ),
+                )
+            )
+        else:
+            roles_summary = ", ".join(
+                f"{e.role}={e.raw_value}" for e in entries
+            )
+            notes.append(
+                WithinPaperMetricNote(
+                    source_file=source_file,
+                    metric_name=metric_name,
+                    classification="distinct_roles",
+                    entries=entries,
+                    note=(
+                        f"Preserved distinct reported {metric_name} values across roles: "
+                        f"{roles_summary} (do not collapse into one number)."
+                    ),
+                )
+            )
+    return notes
+
+
 def assess_metric_comparability(
     metrics: List[NormalizedMetric],
     profiles_by_id: Dict[str, PaperProfile],
-) -> Tuple[ComparabilityStatus, List[str], Optional[str]]:
+) -> Tuple[ComparabilityStatus, List[str], Optional[str], Optional[bool]]:
     """
     Formally assess comparability for a group of NormalizedMetric entries.
-    Returns (status, reasons, optional_delta_note).
+    Returns (status, reasons, optional_delta_note, ci_overlap).
     """
     distinct_papers = {m.paper_id for m in metrics}
     if len(distinct_papers) < 2:
         return (
             "insufficient_evidence",
             ["Metric is reported in fewer than two papers for this role."],
+            None,
             None,
         )
 
@@ -109,6 +238,7 @@ def assess_metric_comparability(
             "not_directly_comparable",
             [f"Different metrics cannot be compared directly: {sorted(names)}."],
             None,
+            None,
         )
 
     units = {m.unit for m in metrics}
@@ -117,11 +247,13 @@ def assess_metric_comparability(
             "insufficient_evidence",
             ["Measurement unit could not be determined for one or more entries."],
             None,
+            None,
         )
     if len(units) > 1:
         return (
             "not_directly_comparable",
             [f"Different measurement units: {sorted(units)}."],
+            None,
             None,
         )
 
@@ -131,6 +263,7 @@ def assess_metric_comparability(
             "not_directly_comparable",
             [f"Different analytical roles mixed: {sorted(roles)}."],
             None,
+            None,
         )
 
     if any(m.evidence_strength == "unverified" for m in metrics):
@@ -138,21 +271,34 @@ def assess_metric_comparability(
             "insufficient_evidence",
             ["One or more metric entries failed quote-level verification."],
             None,
+            None,
         )
 
     reasons = []
     partial = False
     metric_name = next(iter(names))
 
-    # Operating-point / threshold caution for Sensitivity & Specificity
+    # 1. Operating-point / threshold checks for Sensitivity & Specificity
     if metric_name in {"Sensitivity", "Specificity"}:
+        ops = [_extract_operating_point(m) for m in metrics]
+        distinct_ops = {op for op in ops if op}
+        if len(distinct_ops) > 1:
+            return (
+                "not_directly_comparable",
+                [
+                    f"Different operating points/thresholds detected for {metric_name}: "
+                    f"{sorted(distinct_ops)}."
+                ],
+                None,
+                check_ci_overlap(metrics),
+            )
         partial = True
         reasons.append(
             f"{metric_name} depends on chosen operating point/decision threshold; "
             "verify matching threshold definitions before treating values as equivalent."
         )
 
-    # Compare evaluation contexts from study design, dataset, and quote text
+    # 2. Study design & evaluation population checks
     sigs = [
         _study_context_signature(profiles_by_id[pid])
         for pid in sorted(distinct_papers)
@@ -167,6 +313,10 @@ def assess_metric_comparability(
             partial = True
             reasons.append("Case-set enrichment differs (cancer-enriched reader set vs screening/non-enriched cohort).")
 
+        if any(s["screening"] for s in sigs) and any(s["diagnostic"] for s in sigs):
+            partial = True
+            reasons.append("Evaluation populations differ (screening cohort vs diagnostic/symptomatic cohort).")
+
         if any(s["prospective"] for s in sigs) and any(s["retrospective"] for s in sigs):
             partial = True
             reasons.append("Study timing differs (prospective vs retrospective).")
@@ -177,13 +327,37 @@ def assess_metric_comparability(
             partial = True
             reasons.append("Dataset breadth differs (multi-country/multi-vendor datasets vs institutional cohort).")
 
-    # Compare distinct point-estimate contexts if present
+    # Also detect screening vs diagnostic directly in metric quote context
+    ctx_blob = [
+        (m.evaluation_context + " " + " ".join(e.quote for e in m.evidence)).lower()
+        for m in metrics
+    ]
+    has_scr = any("screening" in c for c in ctx_blob)
+    has_diag = any(re.search(r"diagnostic\s+cohort|symptomatic", c) for c in ctx_blob)
+    if has_scr and has_diag and not any("screening cohort vs diagnostic" in r for r in reasons):
+        partial = True
+        reasons.append("Evaluation populations differ (screening cohort vs diagnostic/symptomatic cohort).")
+
     contexts = {m.evaluation_context for m in metrics if m.evaluation_context}
     if not partial and len(contexts) > 1:
-        # Check if contexts are genuinely distinct beyond wording
         if any("training" in c.lower() for c in contexts) and any("external" in c.lower() for c in contexts):
             partial = True
             reasons.append("Evaluation splits differ (training vs external test).")
+
+    # 3. Overlapping confidence interval check (never imply significance from point estimates alone!)
+    ci_overlap = check_ci_overlap(metrics)
+    if ci_overlap is True:
+        reasons.append(
+            "Confidence intervals overlap — overlapping CIs do not establish that two "
+            "results are statistically indistinguishable (nor prove a difference); a "
+            "formal statistical test accounting for dependence between estimates where "
+            "applicable is required."
+        )
+    elif ci_overlap is False:
+        reasons.append(
+            "Reported confidence intervals do not overlap (formal statistical testing "
+            "across distinct cohorts is still required before claiming superiority)."
+        )
 
     # Compute descriptive numeric span ONLY for directly/partially comparable point estimates
     delta_note = None
@@ -191,10 +365,10 @@ def assess_metric_comparability(
     if len(point_vals) == len(metrics) and len(point_vals) >= 2:
         span = max(point_vals) - min(point_vals)
         unit = next(iter(units))
-        if partial:
+        if partial or ci_overlap is True:
             delta_note = (
                 f"Descriptive spread: {min(point_vals):.3f} to {max(point_vals):.3f} "
-                f"(Δ = {span:.3f} {unit}; interpret cautiously due to methodological differences)."
+                f"(Δ = {span:.3f} {unit}; interpret cautiously due to methodological/CI caveats)."
             )
         else:
             delta_note = (
@@ -203,12 +377,13 @@ def assess_metric_comparability(
             )
 
     if partial:
-        return "partially_comparable", reasons, delta_note
+        return "partially_comparable", reasons, delta_note, ci_overlap
 
     return (
         "directly_comparable",
-        [f"Same metric ({metric_name}), role ({next(iter(roles))}), unit ({next(iter(units))}), and compatible study context."],
+        [f"Same metric ({metric_name}), role ({next(iter(roles))}), unit ({next(iter(units))}), and compatible study context."] + reasons,
         delta_note,
+        ci_overlap,
     )
 
 

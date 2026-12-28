@@ -58,6 +58,7 @@ class NormalizedMetric(BaseModel):
     canonical_name: str
     role: MetricRole = "headline"
     subject: str
+    cohort: Optional[str] = None
     raw_value: str
     numeric_value: Optional[float] = None
     range_low: Optional[float] = None
@@ -92,8 +93,19 @@ class MetricComparison(BaseModel):
     role_scope: str
     entries: List[NormalizedMetric] = Field(default_factory=list)
     comparability: ComparabilityStatus = "insufficient_evidence"
+    ci_overlap: Optional[bool] = None
     reasons: List[str] = Field(default_factory=list)
     delta_note: Optional[str] = None
+
+
+class WithinPaperMetricNote(BaseModel):
+    """Tracks distinct or conflicting values reported for the same metric within one paper."""
+
+    source_file: str
+    metric_name: str
+    classification: Literal["distinct_roles", "distinct_cohorts", "potential_conflict"]
+    entries: List[NormalizedMetric] = Field(default_factory=list)
+    note: str
 
 
 class ComparisonReport(BaseModel):
@@ -106,5 +118,6 @@ class ComparisonReport(BaseModel):
     sample_size_comparison: FieldComparisonRow
     study_characteristics: List[FieldComparisonRow] = Field(default_factory=list)
     metric_comparisons: List[MetricComparison] = Field(default_factory=list)
+    within_paper_notes: List[WithinPaperMetricNote] = Field(default_factory=list)
     missing_information: List[str] = Field(default_factory=list)
     review_flags: List[str] = Field(default_factory=list)

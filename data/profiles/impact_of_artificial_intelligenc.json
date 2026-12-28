@@ -1,0 +1,159 @@
+{
+  "paper_id": "impact_of_artificial_intelligenc",
+  "source_file": "Impact of artificial intelligence in breast cancer screening with mammography.pdf",
+  "title": {
+    "value": "Impact of artificial intelligence in breast cancer screening with mammography",
+    "status": "reported",
+    "evidence_strength": "strong",
+    "evidence": [
+      {
+        "chunk_id": "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_0",
+        "page": 1,
+        "quote": "Impact of artificial intelligence in breast cancer screening with mammography"
+      }
+    ]
+  },
+  "year": {
+    "value": "2022",
+    "status": "reported",
+    "evidence_strength": "strong",
+    "evidence": [
+      {
+        "chunk_id": "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_0",
+        "page": 1,
+        "quote": "Breast Cancer (2022) 29:967-977"
+      }
+    ]
+  },
+  "research_domain": {
+    "value": "Breast cancer screening with mammography and AI",
+    "status": "reported",
+    "evidence_strength": "moderate",
+    "evidence": [
+      {
+        "chunk_id": "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_0",
+        "page": 1,
+        "quote": "Impact of artificial intelligence in breast cancer screening with mammography"
+      }
+    ]
+  },
+  "study_type": {
+    "value": "Multi-reader, multi-case study with cross-over design",
+    "status": "reported",
+    "evidence_strength": "moderate",
+    "evidence": [
+      {
+        "chunk_id": "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_1",
+        "page": 1,
+        "quote": "A multi-reader, multi-case study with cross-over design, was performed, including 314 mammograms."
+      }
+    ]
+  },
+  "dataset": {
+    "value": "314 mammograms interpreted by 12 radiologists",
+    "status": "reported",
+    "evidence_strength": "unverified",
+    "evidence": [
+      {
+        "chunk_id": "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_1",
+        "page": 1,
+        "quote": "A multi-reader, multi-case study with cross-over design, was performed, including 314 mammograms. Twelve radiologists interpreted the examinations"
+      }
+    ]
+  },
+  "sample_size": {
+    "value": "314 mammograms",
+    "status": "reported",
+    "evidence_strength": "strong",
+    "evidence": [
+      {
+        "chunk_id": "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_1",
+        "page": 1,
+        "quote": "A multi-reader, multi-case study with cross-over design, was performed, including 314 mammograms."
+      }
+    ]
+  },
+  "models": {
+    "value": "AI support tool and 12 radiologists",
+    "status": "reported",
+    "evidence_strength": "unverified",
+    "evidence": [
+      {
+        "chunk_id": "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_1",
+        "page": 1,
+        "quote": "Twelve radiologists interpreted the examinations in two sessions delayed by a 4 weeks wash-out period with and without AI support."
+      }
+    ]
+  },
+  "evaluation_metrics": {
+    "value": "Cohen's kappa correlation coefficient, area under the receiver operating characteristic curve (AUC), reading time",
+    "status": "reported",
+    "evidence_strength": "moderate",
+    "evidence": [
+      {
+        "chunk_id": "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_1",
+        "page": 1,
+        "quote": "Cohen's kappa correlation coefficient evaluating the inter-observer agreement for BI-RADS category per breast, and the area under the receiver operating characteristic curve (AUC), were used as metrics and analyzed."
+      }
+    ]
+  },
+  "headline_results": [
+    {
+      "metric_name": "AUC",
+      "role": "headline",
+      "subject": "Radiologists with AI vs without AI",
+      "value": "0.77 vs 0.74",
+      "ci": null,
+      "evidence_strength": "strong",
+      "evidence": [
+        {
+          "chunk_id": "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_2",
+          "page": 1,
+          "quote": "AUC was significantly improved when using AI (0.74 vs 0.77, p = 0.004)."
+        }
+      ]
+    }
+  ],
+  "key_finding": {
+    "value": "Radiologists using AI were able to better assign mammograms to the correct BI-RADS category and improve AUC without significantly increasing interpretation time.",
+    "status": "reported",
+    "evidence_strength": "interpretive",
+    "evidence": [
+      {
+        "chunk_id": "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_2",
+        "page": 1,
+        "quote": "When using AI, radiologists were able to better assign mammograms with the correct BI-RADS category without slowing down the interpretation time."
+      }
+    ]
+  },
+  "limitations": {
+    "value": "Reference BI-RADS was based on a single expert radiologist, most examinations lacked prior mammograms, readers used the AI tool for the first time, and the AI tool does not integrate prior mammograms, tomosynthesis, or other clinical information.",
+    "status": "reported",
+    "evidence_strength": "interpretive",
+    "evidence": [
+      {
+        "chunk_id": "impact_of_artificial_intelligenc_text_page_9_paragraph_11_part_0",
+        "page": 9,
+        "quote": "Our study has several limitations. First, the reference BI- RADS was based on the review of one single expert radiologist. Second, most examinations had no prior mammograms available to the readers. Moreover, readers were using the AI tool for the first time which could have had an impact on the duration of the first interpretations."
+      }
+    ]
+  },
+  "schema_version": "1.1-lean",
+  "extraction_model": "gemini-3.5-flash-lite",
+  "extracted_at": "2026-12-28T16:49:11+00:00",
+  "field_coverage": 1.0,
+  "evidence_coverage": 1.0,
+  "extraction_accuracy": 0.82,
+  "missing_fields": [],
+  "unclear_fields": [],
+  "strength_counts": {
+    "strong": 4,
+    "moderate": 3,
+    "interpretive": 2,
+    "unverified": 2
+  },
+  "review_flags": [
+    "dataset: numeric token(s) ['12'] not found in cited quote(s)",
+    "models: numeric token(s) ['12'] not found in cited quote(s)"
+  ]
+}
