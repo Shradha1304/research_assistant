@@ -4,6 +4,7 @@
   "title": {
     "value": "Deep Learning in Mammography Diagnostic Accuracy of a Multipurpose Image Analysis Software in the Detection of Breast Cancer",
     "status": "reported",
+    "evidence_strength": "strong",
     "evidence": [
       {
         "chunk_id": "deep_learning_in_mammography_dia_text_page_1_paragraph_0_part_0",
@@ -15,6 +16,7 @@
   "year": {
     "value": "2016",
     "status": "reported",
+    "evidence_strength": "strong",
     "evidence": [
       {
         "chunk_id": "deep_learning_in_mammography_dia_table_page_5_t1_r4",
@@ -26,6 +28,7 @@
   "research_domain": {
     "value": "Breast Cancer Detection in Mammography",
     "status": "reported",
+    "evidence_strength": "moderate",
     "evidence": [
       {
         "chunk_id": "deep_learning_in_mammography_dia_text_page_1_paragraph_0_part_0",
@@ -37,6 +40,7 @@
   "study_type": {
     "value": "Retrospective dual-center study",
     "status": "reported",
+    "evidence_strength": "moderate",
     "evidence": [
       {
         "chunk_id": "deep_learning_in_mammography_dia_text_page_1_paragraph_0_part_0",
@@ -48,6 +52,7 @@
   "dataset": {
     "value": "Institutional mammography dataset and Breast Cancer Digital Repository (BCDR)",
     "status": "reported",
+    "evidence_strength": "moderate",
     "evidence": [
       {
         "chunk_id": "deep_learning_in_mammography_dia_text_page_1_paragraph_0_part_1",
@@ -59,6 +64,7 @@
   "sample_size": {
     "value": "3,228 examinations reviewed",
     "status": "reported",
+    "evidence_strength": "unverified",
     "evidence": [
       {
         "chunk_id": "deep_learning_in_mammography_dia_text_page_1_paragraph_0_part_0",
@@ -70,6 +76,7 @@
   "models": {
     "value": "ViDi Red (deep artificial neural network)",
     "status": "reported",
+    "evidence_strength": "strong",
     "evidence": [
       {
         "chunk_id": "deep_learning_in_mammography_dia_table_page_5_t1_r4",
@@ -81,6 +88,7 @@
   "evaluation_metrics": {
     "value": "AUC, sensitivity, specificity",
     "status": "reported",
+    "evidence_strength": "moderate",
     "evidence": [
       {
         "chunk_id": "deep_learning_in_mammography_dia_text_page_3_paragraph_5_part_0",
@@ -96,6 +104,7 @@
       "subject": "ANN model",
       "value": "0.81",
       "ci": "95% CI = 0.78 to 0.84",
+      "evidence_strength": "strong",
       "evidence": [
         {
           "chunk_id": "deep_learning_in_mammography_dia_text_page_3_paragraph_5_part_0",
@@ -110,6 +119,7 @@
       "subject": "ANN model",
       "value": "0.79",
       "ci": "95% CI = 0.71 to 0.86",
+      "evidence_strength": "strong",
       "evidence": [
         {
           "chunk_id": "deep_learning_in_mammography_dia_text_page_3_paragraph_5_part_0",
@@ -124,6 +134,7 @@
       "subject": "ANN model",
       "value": "0.82",
       "ci": "95% CI = 0.75 to 0.89",
+      "evidence_strength": "moderate",
       "evidence": [
         {
           "chunk_id": "deep_learning_in_mammography_dia_text_page_4_paragraph_3_part_0",
@@ -136,6 +147,7 @@
   "key_finding": {
     "value": "Deep learning algorithms can detect breast cancer on mammography with high diagnostic accuracy comparable to experienced radiologists.",
     "status": "reported",
+    "evidence_strength": "interpretive",
     "evidence": [
       {
         "chunk_id": "deep_learning_in_mammography_dia_text_page_6_paragraph_3_part_0",
@@ -147,18 +159,25 @@
   "limitations": {
     "value": "Retrospective design at a single university hospital without a government-funded screening program, leading to potential selection bias.",
     "status": "reported",
-    "evidence": [
-      {
-        "chunk_id": "deep_learning_in_mammography_dia_text_page_6_paragraph_1_part_0",
-        "page": 6,
-        "quote": "This in combination with the retrospective study design entails a high danger of selection bias. We thus emphasize the need for further studies in other populations."
-      }
-    ]
+    "evidence_strength": "unverified",
+    "evidence": []
   },
-  "schema_version": "1.0-lean",
+  "schema_version": "1.1-lean",
   "extraction_model": "gemini-3.5-flash-lite",
   "extracted_at": "2026-12-27T23:54:52+00:00",
-  "completeness_score": 1.0,
+  "field_coverage": 1.0,
+  "evidence_coverage": 0.92,
+  "extraction_accuracy": 0.85,
   "missing_fields": [],
-  "review_flags": []
+  "unclear_fields": [],
+  "strength_counts": {
+    "strong": 5,
+    "moderate": 5,
+    "interpretive": 1,
+    "unverified": 2
+  },
+  "review_flags": [
+    "sample_size: entity/unit mismatch — value says ['examinations'] but cited quote refers to ['patients']",
+    "limitations: reported value has no verified supporting quote"
+  ]
 }

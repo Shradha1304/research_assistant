@@ -96,6 +96,11 @@ def load_shared_models():
         load_all_profiles,
         profiles_to_dataframe,
     )
+    from comparison_engine import (
+        compare_papers,
+        comparison_report_to_dataframes,
+        format_report_markdown,
+    )
 
     try:
         embedding_model = SentenceTransformer(
@@ -145,6 +150,9 @@ def load_shared_models():
         "extract_paper_profile": extract_paper_profile,
         "load_all_profiles": load_all_profiles,
         "profiles_to_dataframe": profiles_to_dataframe,
+        "compare_papers": compare_papers,
+        "comparison_report_to_dataframes": comparison_report_to_dataframes,
+        "format_report_markdown": format_report_markdown,
     }
 
 
@@ -468,8 +476,10 @@ with st.sidebar:
                             )
                             st.write(
                                 f"Profile extracted for `{src}` — "
-                                f"{int(prof.completeness_score * 100)}% complete, "
-                                f"{len(prof.headline_results)} metrics"
+                                f"field={int(prof.field_coverage * 100)}%, "
+                                f"evidence={int(prof.evidence_coverage * 100)}%, "
+                                f"quote_acc={int(prof.extraction_accuracy * 100)}% "
+                                f"({len(prof.headline_results)} metrics, {len(prof.review_flags)} flags)"
                             )
                         except Exception as p_exc:
                             st.warning(
@@ -789,6 +799,59 @@ with tab_profiles:
             mime="text/csv",
         )
 
+        # Formal Cross-Paper Comparison Engine (requires >= 2 profiles)
+        if len(profiles) >= 2:
+            st.divider()
+            st.subheader("Formal Comparability Assessment")
+            st.caption(
+                "Rule-based comparability check (never compares values solely because both "
+                "papers report the same field)."
+            )
+            report = models["compare_papers"](profiles)
+            dfs = models["comparison_report_to_dataframes"](report)
+
+            st.markdown("**Sample Size & Study Characteristics**")
+            st.dataframe(dfs["study_df"], hide_index=True)
+
+            if not dfs["metrics_df"].empty:
+                st.markdown("**Normalized Quantitative Metrics**")
+                st.dataframe(dfs["metrics_df"], hide_index=True)
+
+            for mc in report.metric_comparisons:
+                badge = {
+                    "directly_comparable": "Directly comparable",
+                    "partially_comparable": "Partially comparable",
+                    "not_directly_comparable": "Not directly comparable",
+                    "insufficient_evidence": "Insufficient evidence",
+                }.get(mc.comparability, mc.comparability)
+                st.markdown(
+                    f"- **{mc.metric_name}** (`role={mc.role_scope}`): **{badge}**"
+                    + (f" — {mc.delta_note}" if mc.delta_note else "")
+                )
+                for r in mc.reasons:
+                    st.caption(f"  {r}")
+
+            if report.review_flags:
+                with st.expander(f"Comparison Review Flags ({len(report.review_flags)})", expanded=False):
+                    for fl in report.review_flags:
+                        st.warning(fl)
+
+            dl_md, dl_json = st.columns(2)
+            with dl_md:
+                st.download_button(
+                    "Download Comparison Markdown",
+                    data=models["format_report_markdown"](report).encode("utf-8"),
+                    file_name="comparison_report.md",
+                    mime="text/markdown",
+                )
+            with dl_json:
+                st.download_button(
+                    "Download Comparison JSON",
+                    data=report.model_dump_json(indent=2).encode("utf-8"),
+                    file_name="comparison_report.json",
+                    mime="application/json",
+                )
+
         st.divider()
         st.subheader("Individual Paper Profiles (Evidence-Traceable)")
 
@@ -807,14 +870,38 @@ with tab_profiles:
 
         for prof in profiles:
             header = (
-                f"{prof.source_file} · {int(prof.completeness_score * 100)}% complete · "
-                f"{len(prof.headline_results)} metrics"
+                f"{prof.source_file} · "
+                f"Field {int(prof.field_coverage * 100)}% · "
+                f"Evidence {int(prof.evidence_coverage * 100)}% · "
+                f"Quote Acc {int(prof.extraction_accuracy * 100)}% · "
+                f"{len(prof.review_flags)} flags"
             )
             with st.expander(header, expanded=False):
                 st.caption(
                     f"Schema `{prof.schema_version}` · Model `{prof.extraction_model}` · "
                     f"Extracted `{prof.extracted_at}`"
                 )
+                q1, q2, q3 = st.columns(3)
+                q1.metric("Field Coverage", f"{int(prof.field_coverage * 100)}%")
+                q2.metric("Evidence Coverage", f"{int(prof.evidence_coverage * 100)}%")
+                q3.metric("Quote-Level Accuracy", f"{int(prof.extraction_accuracy * 100)}%")
+                sc = prof.strength_counts or {}
+                st.caption(
+                    f"Evidence strength (tracked separately from numeric scores): "
+                    f"**strong** {sc.get('strong', 0)} · "
+                    f"**moderate** {sc.get('moderate', 0)} · "
+                    f"**interpretive** {sc.get('interpretive', 0)} · "
+                    f"**unverified** {sc.get('unverified', 0)}"
+                )
+                st.caption(
+                    "Quote-Level Accuracy checks verbatim quotes, normalized numbers, and counted "
+                    "units/entities automatically; it cannot verify scientific interpretation "
+                    "(e.g., synthesized limitations remain labeled `interpretive`)."
+                )
+                if prof.unclear_fields:
+                    st.info(f"Unclear fields (not counted as reported): {', '.join(prof.unclear_fields)}")
+                if prof.missing_fields:
+                    st.caption(f"Explicitly not reported: {', '.join(prof.missing_fields)}")
                 if prof.review_flags:
                     st.warning("Review flags:\n- " + "\n- ".join(prof.review_flags))
 
@@ -827,7 +914,9 @@ with tab_profiles:
                         if field.evidence
                         else ""
                     )
-                    st.markdown(f"**{label}:** {val_text}{pages_str}")
+                    st.markdown(
+                        f"**{label}:** {val_text}{pages_str} — `{field.evidence_strength}`"
+                    )
                     if field.evidence:
                         with st.expander(f"Evidence for {label} ({len(field.evidence)})", expanded=False):
                             for ev in field.evidence:
@@ -843,6 +932,7 @@ with tab_profiles:
                             "Subject": m.subject,
                             "Value": m.value,
                             "CI": m.ci or "—",
+                            "Strength": m.evidence_strength,
                             "Pages": ", ".join(str(e.page) for e in m.evidence) if m.evidence else "—",
                         }
                         for m in prof.headline_results

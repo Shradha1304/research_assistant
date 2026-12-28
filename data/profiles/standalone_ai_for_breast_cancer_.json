@@ -4,6 +4,7 @@
   "title": {
     "value": "Stand-Alone Artificial Intelligence for Breast Cancer Detection in Mammography: Comparison With 101 Radiologists",
     "status": "reported",
+    "evidence_strength": "strong",
     "evidence": [
       {
         "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_0_part_0",
@@ -15,6 +16,7 @@
   "year": {
     "value": "2019",
     "status": "reported",
+    "evidence_strength": "strong",
     "evidence": [
       {
         "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_4_part_0",
@@ -26,6 +28,7 @@
   "research_domain": {
     "value": "Breast cancer detection in mammography",
     "status": "reported",
+    "evidence_strength": "moderate",
     "evidence": [
       {
         "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_0_part_0",
@@ -37,6 +40,7 @@
   "study_type": {
     "value": "Retrospective multi-reader, multi-case study",
     "status": "reported",
+    "evidence_strength": "interpretive",
     "evidence": [
       {
         "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_0",
@@ -53,6 +57,7 @@
   "dataset": {
     "value": "Nine multi-reader, multi-case datasets from seven countries, systems from four vendors",
     "status": "reported",
+    "evidence_strength": "moderate",
     "evidence": [
       {
         "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_0",
@@ -64,6 +69,7 @@
   "sample_size": {
     "value": "2,652 examinations",
     "status": "reported",
+    "evidence_strength": "strong",
     "evidence": [
       {
         "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_0",
@@ -75,6 +81,7 @@
   "models": {
     "value": "AI system based on deep learning algorithms, 101 radiologists",
     "status": "reported",
+    "evidence_strength": "interpretive",
     "evidence": [
       {
         "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_0",
@@ -91,6 +98,7 @@
   "evaluation_metrics": {
     "value": "Area under the ROC curve (AUC), sensitivity, specificity",
     "status": "reported",
+    "evidence_strength": "interpretive",
     "evidence": [
       {
         "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_1",
@@ -111,6 +119,7 @@
       "subject": "AI system",
       "value": "0.840",
       "ci": "95% CI = 0.820 to 0.860",
+      "evidence_strength": "strong",
       "evidence": [
         {
           "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_1",
@@ -125,6 +134,7 @@
       "subject": "average of 101 radiologists",
       "value": "0.814",
       "ci": "95% CI = 0.787 to 0.841",
+      "evidence_strength": "strong",
       "evidence": [
         {
           "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_1",
@@ -139,6 +149,7 @@
       "subject": "AI system vs average of 101 radiologists",
       "value": "0.026",
       "ci": "95% CI = 0.003 to 0.055",
+      "evidence_strength": "strong",
       "evidence": [
         {
           "chunk_id": "standalone_ai_for_breast_cancer__text_page_4_paragraph_6_part_0",
@@ -151,6 +162,7 @@
   "key_finding": {
     "value": "The evaluated stand-alone AI system achieved a breast cancer detection accuracy (AUC 0.840) statistically noninferior to the average of 101 radiologists (AUC 0.814) in a retrospective setting.",
     "status": "reported",
+    "evidence_strength": "unverified",
     "evidence": [
       {
         "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_1",
@@ -162,6 +174,7 @@
   "limitations": {
     "value": "Retrospective study based on reader studies of cancer-enriched case sets leading to a 'laboratory effect', lack of prospective screening data evaluation, and lack of analysis per lesion type or tumor characteristics from original studies.",
     "status": "reported",
+    "evidence_strength": "interpretive",
     "evidence": [
       {
         "chunk_id": "standalone_ai_for_breast_cancer__text_page_5_paragraph_2_part_0",
@@ -175,10 +188,21 @@
       }
     ]
   },
-  "schema_version": "1.0-lean",
+  "schema_version": "1.1-lean",
   "extraction_model": "gemini-3.5-flash-lite",
   "extracted_at": "2026-12-27T23:55:26+00:00",
-  "completeness_score": 1.0,
+  "field_coverage": 1.0,
+  "evidence_coverage": 1.0,
+  "extraction_accuracy": 0.92,
   "missing_fields": [],
-  "review_flags": []
+  "unclear_fields": [],
+  "strength_counts": {
+    "strong": 6,
+    "moderate": 2,
+    "interpretive": 4,
+    "unverified": 1
+  },
+  "review_flags": [
+    "key_finding: numeric token(s) ['0.840', '0.814'] not found in cited quote(s)"
+  ]
 }

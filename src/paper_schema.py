@@ -1,16 +1,21 @@
 """
 Lean Pydantic v2 schema for structured, evidence-traceable research paper profiles.
 
-Every extracted field carries a reporting status and links back to exact
-chunk IDs, page numbers, and verbatim supporting quotes in the corpus.
+Separates three distinct quality measures to avoid misleading single-number
+completeness scores:
+  - field_coverage: fraction of required fields reported or explicitly marked not_reported
+  - evidence_coverage: fraction of reported items with verified chunk/page/quote links
+  - extraction_accuracy: fraction of reported items passing strict quote-level grounding
+                         (exact quote match + numeric values verified inside the quote itself)
 """
 
 from typing import List, Literal, Optional
 from pydantic import BaseModel, Field
 
-SCHEMA_VERSION = "1.0-lean"
+SCHEMA_VERSION = "1.1-lean"
 
 FieldStatus = Literal["reported", "not_reported", "unclear"]
+EvidenceStrength = Literal["strong", "moderate", "interpretive", "unverified"]
 MetricRole = Literal[
     "headline",
     "comparator",
@@ -35,6 +40,7 @@ class SourcedField(BaseModel):
 
     value: Optional[str] = None
     status: FieldStatus = "not_reported"
+    evidence_strength: EvidenceStrength = "unverified"
     evidence: List[EvidenceRef] = Field(default_factory=list)
 
 
@@ -46,6 +52,7 @@ class HeadlineMetric(BaseModel):
     subject: str = Field(..., description="What/whom the metric evaluates, e.g. AI system, 101 radiologists.")
     value: str = Field(..., description="Reported value or range, e.g. 0.840 or 0.769-0.907.")
     ci: Optional[str] = Field(default=None, description="Confidence interval if reported, e.g. 95% CI = 0.820 to 0.860.")
+    evidence_strength: EvidenceStrength = "unverified"
     evidence: List[EvidenceRef] = Field(default_factory=list)
 
 
@@ -67,12 +74,19 @@ class PaperProfile(BaseModel):
     key_finding: SourcedField = Field(default_factory=SourcedField)
     limitations: SourcedField = Field(default_factory=SourcedField)
 
-    # Provenance & automated QA metadata
+    # Provenance & three separate quality measures
     schema_version: str = SCHEMA_VERSION
     extraction_model: str = ""
     extracted_at: str = ""
-    completeness_score: float = 0.0
+    field_coverage: float = 0.0
+    evidence_coverage: float = 0.0
+    extraction_accuracy: float = 0.0
     missing_fields: List[str] = Field(default_factory=list)
+    unclear_fields: List[str] = Field(default_factory=list)
+    strength_counts: dict = Field(
+        default_factory=lambda: {"strong": 0, "moderate": 0, "interpretive": 0, "unverified": 0},
+        description="Distribution of evidence-strength labels, tracked separately from numeric quality scores.",
+    )
     review_flags: List[str] = Field(default_factory=list)
 
 
