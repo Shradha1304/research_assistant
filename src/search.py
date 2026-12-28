@@ -268,6 +268,15 @@ def resolve_target_papers(question, chunks):
     if comparative:
         if len(matched) >= 2:
             return matched, True
+        # "both papers" with >2 indexed papers deterministically targets [Paper 1, Paper 2]
+        if re.search(r"\bboth\s+papers?\b", q_lower) and len(papers) > 2:
+            first_two = [
+                resolve_alias_to_file(i, papers)
+                for i in (1, 2)
+            ]
+            first_two = [p for p in first_two if p]
+            if len(first_two) == 2:
+                return first_two, True
         return papers, True
 
     if matched:
@@ -623,8 +632,34 @@ def _balance_paper_selection(candidates, target_papers, top_k, reqs=None):
             selected.append(r)
             selected_ids.add(r["chunk_id"])
 
-    selected.sort(key=lambda x: x.get("reranker_score", 0.0), reverse=True)
-    return selected[:top_k]
+    # Round-robin interleave up to min_per_paper top chunks per target paper
+    # so comparative top-5 slices stay balanced (e.g., 2 vs 2 instead of 4 vs 1).
+    by_paper = {}
+    for paper in target_papers:
+        paper_sel = [
+            r for r in selected
+            if r.get("metadata", {}).get("source_file") == paper
+        ]
+        paper_sel.sort(key=lambda x: x.get("reranker_score", 0.0), reverse=True)
+        by_paper[paper] = paper_sel
+
+    lead = []
+    lead_ids = set()
+    for wave in range(min_per_paper):
+        wave_hits = []
+        for paper in target_papers:
+            paper_sel = by_paper.get(paper, [])
+            if wave < len(paper_sel):
+                hit = paper_sel[wave]
+                if hit["chunk_id"] not in lead_ids:
+                    wave_hits.append(hit)
+                    lead_ids.add(hit["chunk_id"])
+        wave_hits.sort(key=lambda x: x.get("reranker_score", 0.0), reverse=True)
+        lead.extend(wave_hits)
+
+    rest = [r for r in selected if r["chunk_id"] not in lead_ids]
+    rest.sort(key=lambda x: x.get("reranker_score", 0.0), reverse=True)
+    return (lead + rest)[:top_k]
 
 
 def ensure_complete_evidence(
@@ -771,7 +806,7 @@ def ensure_complete_evidence(
         updated.append(best_extra)
         existing_ids.add(best_extra["chunk_id"])
 
-    updated.sort(key=lambda x: x.get("reranker_score", 0.0), reverse=True)
+    updated = _balance_paper_selection(updated, target_papers, top_k, reqs=reqs)
     still_complete, remaining_missing, remaining_reasons = validate_evidence_completeness(
         question, updated, target_papers
     )

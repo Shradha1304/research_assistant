@@ -42,6 +42,10 @@ Rules:
    If not reported, set "value": null and "evidence": [].
 4. Every "evidence" entry MUST copy an exact "chunk_id" and integer "page" from the provided context,
    plus a short verbatim "quote" (<= 180 chars) copied from that chunk.
+4b. Strict numeric & unit fidelity: Every number AND counted unit (e.g. "patients" vs "examinations" vs
+   "mammograms") written in any field "value" — including sample_size, dataset, models, and key_finding —
+   MUST appear verbatim in that field's cited "quote"(s). If a value summarizes numbers from two chunks,
+   attach BOTH evidence quotes. If the quote says "patients", do NOT write "examinations".
 5. For "headline_results", tag each metric's "role" accurately:
    - "headline": overall primary model/system performance result (e.g. overall AUC 0.840)
    - "comparator": human/baseline comparator result (e.g. 101 radiologists 0.814)
@@ -712,6 +716,7 @@ def revalidate_saved_profiles(chunks=None):
 def main():
     parser = argparse.ArgumentParser(description="Extract structured profiles for indexed papers.")
     parser.add_argument("--force", action="store_true", help="Re-extract even if cached profile exists.")
+    parser.add_argument("--only", action="append", default=None, help="Re-extract only matching source_file substring(s) (implies --force for those).")
     parser.add_argument("--revalidate", action="store_true", help="Re-run strict quote-level QA on saved profiles.")
     parser.add_argument("--model", default=None, help="Override Gemini model name.")
     args = parser.parse_args()
@@ -741,8 +746,11 @@ def main():
     existing = {p.source_file for p in load_all_profiles()}
     client = get_client()
 
+    only_filters = [s.lower() for s in (args.only or [])]
     for source_file in sorted(by_paper):
-        if source_file in existing and not args.force:
+        if only_filters and not any(f in source_file.lower() for f in only_filters):
+            continue
+        if source_file in existing and not args.force and not only_filters:
             print(f"[SKIP] Cached profile exists: {source_file}")
             continue
         print(f"Extracting profile for: {source_file} ...", flush=True)

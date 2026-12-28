@@ -1,16 +1,18 @@
 """
-Streamlit UI for the Research Assistant RAG application.
+ResearchLens — Colorful Multi-Paper Scientific RAG & Comparative Dashboard.
 
 Features:
 - Instant initial page render (heavy ML imports happen inside a cached loader with a visible spinner)
-- Upload one or more research paper PDFs
-- Automatic text + table extraction, sentence-boundary chunking, and FAISS + BM25 indexing
-- Add to existing paper library, replace library, or remove individual papers
-- Hybrid retrieval (FAISS + BM25 + RRF + exact dataset lookup) + Cross-Encoder reranking
-- Streaming Gemini answers with per-stage timing breakdown, source citations, and answer caching
-- Chunk & Index Explorer tab to inspect extracted text and table chunks
+- Upload one or more research paper PDFs with automatic text + table extraction & FAISS + BM25 indexing
+- Hybrid retrieval (FAISS + BM25 + RRF + exact dataset lookup) + Cross-Encoder reranking + completeness fallback
+- Streaming Gemini answers with clickable starter prompts, per-stage timing breakdown, source cards, and caching
+- Rich interactive Altair comparative dashboard (AUC forest plot with 95% CIs, sample-size entity chart,
+  comparability donut, profile quality & evidence strength charts, multi-paper filter)
+- Dedicated Research Gaps & QA tab and 4-Dimension Evaluation Scorecard tab
+- Corpus Explorer with composition & chunk-length visualizations
 """
 
+import html
 import json
 import sys
 import time
@@ -24,8 +26,8 @@ import streamlit as st
 # ==================================================
 
 st.set_page_config(
-    page_title="Research Paper Assistant",
-    page_icon="📚",
+    page_title="ResearchLens · AI Research Dashboard",
+    page_icon="🔬",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -34,9 +36,23 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 SRC_DIR = PROJECT_ROOT / "src"
 INDEX_PATH = PROJECT_ROOT / "data" / "index" / "research.faiss"
 METADATA_PATH = PROJECT_ROOT / "data" / "index" / "research_metadata.json"
+EVAL_REPORT_PATH = PROJECT_ROOT / "data" / "eval" / "latest_eval_report.json"
 
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
+
+from dashboard_charts import (  # noqa: E402
+    make_auc_comparison_chart,
+    make_chunk_length_histogram,
+    make_comparability_donut,
+    make_corpus_composition_chart,
+    make_eval_dimensions_chart,
+    make_eval_query_chart,
+    make_evidence_strength_chart,
+    make_gap_breakdown_chart,
+    make_profile_quality_chart,
+    make_sample_size_chart,
+)
 
 MODEL_OPTIONS = [
     "gemini-3.5-flash-lite",
@@ -46,6 +62,168 @@ MODEL_OPTIONS = [
     "gemini-3.5-flash",
     "gemini-3.1-flash-lite",
 ]
+
+BADGE_STYLES = {
+    "directly_comparable": ("#DCFCE7", "#166534", "Directly comparable"),
+    "partially_comparable": ("#FEF3C7", "#92400E", "Partially comparable"),
+    "not_directly_comparable": ("#FEE2E2", "#991B1B", "Not directly comparable"),
+    "insufficient_evidence": ("#E2E8F0", "#334155", "Insufficient evidence"),
+    "strong": ("#DCFCE7", "#166534", "strong"),
+    "moderate": ("#E0F2FE", "#075985", "moderate"),
+    "interpretive": ("#FEF3C7", "#92400E", "interpretive"),
+    "unverified": ("#FEE2E2", "#991B1B", "unverified"),
+    "observed_gap": ("#FEE2E2", "#991B1B", "Observed Gap"),
+    "potential_gap": ("#FEF3C7", "#92400E", "Potential Gap"),
+    "research_hypothesis": ("#EDE9FE", "#5B21B6", "Research Hypothesis"),
+    "supported": ("#DCFCE7", "#166534", "supported"),
+    "weakly_supported": ("#FEF3C7", "#92400E", "weakly supported"),
+    "needs_review": ("#FEE2E2", "#991B1B", "needs review"),
+}
+
+STARTER_QUESTIONS = [
+    "Compare the AUC values reported in Paper 1 and Paper 2.",
+    "What were the AUC values, confidence intervals and differences reported in both papers?",
+    "In Paper 5, what AUC did the AI system achieve on the US screening data and in the six-reader enriched study?",
+    "In Paper 4, how did mean radiologist AUC change when using AI support?",
+]
+
+
+def render_badge(key: str, label: str = None) -> str:
+    bg, fg, default_label = BADGE_STYLES.get(key, ("#E2E8F0", "#334155", key))
+    text = html.escape(label or default_label)
+    return (
+        f'<span style="display:inline-block;padding:2px 10px;border-radius:999px;'
+        f'background:{bg};color:{fg};font-size:0.76rem;font-weight:600;'
+        f'margin-right:6px;letter-spacing:0.01em;">{text}</span>'
+    )
+
+
+def render_kpi_card(label: str, value: str, sublabel: str = "", accent: str = "#4F46E5") -> str:
+    return (
+        f'<div style="background:#FFFFFF;border-radius:14px;padding:14px 18px;'
+        f'border:1px solid #E2E8F0;border-left:5px solid {accent};'
+        f'box-shadow:0 2px 10px rgba(15,23,42,0.04);margin-bottom:8px;">'
+        f'<div style="font-size:0.78rem;font-weight:600;color:#64748B;'
+        f'text-transform:uppercase;letter-spacing:0.04em;">{html.escape(label)}</div>'
+        f'<div style="font-size:1.65rem;font-weight:800;color:#0F172A;line-height:1.25;'
+        f'margin-top:2px;">{html.escape(str(value))}</div>'
+        f'<div style="font-size:0.76rem;color:#64748B;margin-top:2px;">{html.escape(sublabel)}</div>'
+        f'</div>'
+    )
+
+
+def inject_custom_css():
+    st.markdown(
+        """
+        <style>
+        .stApp {
+            background: linear-gradient(180deg, #F4F6FB 0%, #EEF2FF 100%);
+        }
+        [data-testid="stSidebar"] {
+            background: #FFFFFF;
+            border-right: 1px solid #E2E8F0;
+        }
+        .rl-hero {
+            background: linear-gradient(120deg, #312E81 0%, #4F46E5 45%, #0EA5E9 100%);
+            border-radius: 18px;
+            padding: 22px 28px;
+            color: #FFFFFF;
+            margin-bottom: 18px;
+            box-shadow: 0 10px 28px rgba(79, 70, 229, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .rl-hero h1 {
+            margin: 0;
+            font-size: 1.95rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #FFFFFF;
+        }
+        .rl-hero p {
+            margin: 4px 0 0 0;
+            font-size: 0.94rem;
+            color: #E0E7FF;
+        }
+        .rl-pill-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .rl-hero-pill {
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.30);
+            color: #FFFFFF;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            backdrop-filter: blur(4px);
+        }
+        .rl-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 14px;
+            padding: 14px 18px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            margin-bottom: 12px;
+        }
+        .rl-section-title {
+            font-size: 1.12rem;
+            font-weight: 700;
+            color: #1E293B;
+            margin: 10px 0 6px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        button[data-baseweb="tab"] {
+            font-weight: 600 !important;
+            padding: 10px 16px !important;
+            border-radius: 10px 10px 0 0 !important;
+        }
+        button[data-baseweb="tab"][aria-selected="true"] {
+            color: #4F46E5 !important;
+            border-bottom: 3px solid #4F46E5 !important;
+            background: rgba(79, 70, 229, 0.06) !important;
+        }
+        .rl-source-card {
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-left: 4px solid #4F46E5;
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 10px;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_hero(paper_count: int = 0, vector_count: int = 0, active_model: str = ""):
+    pills = []
+    if paper_count:
+        pills.append(f'<span class="rl-hero-pill">📚 {paper_count} Papers</span>')
+    if vector_count:
+        pills.append(f'<span class="rl-hero-pill">⚡ {vector_count:,} Vectors</span>')
+    if active_model:
+        pills.append(f'<span class="rl-hero-pill">🤖 {html.escape(active_model)}</span>')
+    st.markdown(
+        f"""
+        <div class="rl-hero">
+          <div>
+            <h1>🔬 ResearchLens</h1>
+            <p>Multi-Paper Scientific RAG · Evidence-Traceable Profiles · Formal Comparability &amp; Research Gap Dashboard</p>
+          </div>
+          <div class="rl-pill-row">{''.join(pills)}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 # ==================================================
@@ -63,6 +241,23 @@ def load_shared_models():
     from sentence_transformers import SentenceTransformer
 
     from bm25_search import build_bm25_index, search_bm25
+    from comparison_engine import (
+        compare_papers,
+        comparison_report_to_dataframes,
+        format_report_markdown,
+    )
+    from extract_profile import (
+        CORE_PROFILE_FIELDS,
+        delete_profile,
+        extract_paper_profile,
+        load_all_profiles,
+        profiles_to_dataframe,
+    )
+    from gap_reporter import (
+        format_gap_report_markdown,
+        gap_report_to_dataframe,
+        run_gap_analysis,
+    )
     from generator import (
         MAX_OUTPUT_TOKENS,
         MODEL_NAME as DEFAULT_GEMINI_MODEL,
@@ -88,23 +283,6 @@ def load_shared_models():
         normalize_question,
         reciprocal_rank_fusion,
         resolve_target_papers,
-    )
-    from extract_profile import (
-        CORE_PROFILE_FIELDS,
-        delete_profile,
-        extract_paper_profile,
-        load_all_profiles,
-        profiles_to_dataframe,
-    )
-    from comparison_engine import (
-        compare_papers,
-        comparison_report_to_dataframes,
-        format_report_markdown,
-    )
-    from gap_reporter import (
-        format_gap_report_markdown,
-        gap_report_to_dataframe,
-        run_gap_analysis,
     )
 
     try:
@@ -185,6 +363,7 @@ def ensure_session_state(models):
     st.session_state.setdefault("messages", [])
     st.session_state.setdefault("answer_cache", {})
     st.session_state.setdefault("index_loaded", False)
+    st.session_state.setdefault("pending_question", None)
 
     disk_mtime = INDEX_PATH.stat().st_mtime if INDEX_PATH.exists() else None
     if (
@@ -208,6 +387,15 @@ def set_active_index(models, index, chunks):
         INDEX_PATH.stat().st_mtime if INDEX_PATH.exists() else None
     )
     st.session_state["answer_cache"] = {}
+
+
+def load_eval_report():
+    if not EVAL_REPORT_PATH.exists():
+        return None
+    try:
+        return json.loads(EVAL_REPORT_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        return None
 
 
 # ==================================================
@@ -253,7 +441,7 @@ def retrieve_for_query(
         convert_to_numpy=True,
         normalize_embeddings=True,
     ).astype("float32")
-    # Use comparison-aware per-paper retrieval when querying all papers
+
     target_papers = []
     is_comparison = False
     if paper_filter is None:
@@ -295,7 +483,6 @@ def retrieve_for_query(
     if paper_filter is None and len(target_papers) == 1:
         paper_filter = target_papers[0]
 
-    # Semantic search (oversample when filtering by paper)
     search_k = (
         min(index.ntotal, max(40, semantic_top_k * 5))
         if paper_filter
@@ -354,31 +541,50 @@ def retrieve_for_query(
     return combined, ([paper_filter] if paper_filter else target_papers)
 
 
-def render_sources(results):
-    """Display retrieved source chunks cleanly inside an expander."""
+def render_sources(results, paper_aliases=None):
+    """Display retrieved source chunks as styled citation cards inside an expander."""
     if not results:
         return
 
-    with st.expander(f"Sources & Evidence ({len(results)} chunks)", expanded=False):
+    with st.expander(f"🔎 Sources & Evidence ({len(results)} chunks)", expanded=False):
         for rank, result in enumerate(results, start=1):
             meta = result.get("metadata", {})
             paper = meta.get("source_file", "Unknown")
+            alias = (paper_aliases or {}).get(paper, "")
             page = meta.get("page", "N/A")
             dataset = meta.get("dataset")
             ctype = meta.get("content_type", "text")
             rerank_score = result.get("reranker_score")
 
-            header_parts = [f"**[{rank}] {paper}**", f"Page {page}"]
+            type_color = "#0D9488" if ctype == "table_row" else "#4F46E5"
+            chips = [
+                f'<span style="background:#EEF2FF;color:#3730A3;padding:2px 8px;border-radius:6px;font-size:0.75rem;font-weight:700;">#{rank}{(" · " + alias) if alias else ""}</span>',
+                f'<span style="background:#E0F2FE;color:#075985;padding:2px 8px;border-radius:6px;font-size:0.75rem;font-weight:600;">Page {html.escape(str(page))}</span>',
+                f'<span style="background:#F0FDFA;color:{type_color};padding:2px 8px;border-radius:6px;font-size:0.75rem;font-weight:600;">{html.escape(ctype)}</span>',
+            ]
             if dataset:
-                header_parts.append(f"Dataset {dataset}")
-            header_parts.append(f"`{ctype}`")
+                chips.append(
+                    f'<span style="background:#FEF3C7;color:#92400E;padding:2px 8px;border-radius:6px;font-size:0.75rem;font-weight:600;">Dataset {html.escape(str(dataset))}</span>'
+                )
             if rerank_score is not None:
-                header_parts.append(f"rerank: `{rerank_score:.3f}`")
+                chips.append(
+                    f'<span style="background:#DCFCE7;color:#166534;padding:2px 8px;border-radius:6px;font-size:0.75rem;font-weight:600;">rerank {rerank_score:.2f}</span>'
+                )
             if result.get("retrieval_method") == "exact_dataset_metadata":
-                header_parts.append("exact match")
+                chips.append(
+                    '<span style="background:#EDE9FE;color:#5B21B6;padding:2px 8px;border-radius:6px;font-size:0.75rem;font-weight:600;">exact match</span>'
+                )
 
-            st.markdown(" · ".join(header_parts))
-            st.caption(f"Chunk ID: `{result['chunk_id']}`")
+            st.markdown(
+                f'<div class="rl-source-card" style="border-left-color:{type_color};">'
+                f'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:4px;">'
+                f'{" ".join(chips)}'
+                f'<span style="font-size:0.82rem;font-weight:600;color:#0F172A;margin-left:4px;">{html.escape(paper)}</span>'
+                f'</div>'
+                f'<div style="font-size:0.72rem;color:#64748B;">Chunk ID: <code>{html.escape(result["chunk_id"])}</code></div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
             st.code(result["content"], language=None)
 
 
@@ -386,7 +592,10 @@ def render_sources(results):
 # 4. RENDER HEADER IMMEDIATELY, THEN LOAD MODELS
 # ==================================================
 
-st.title("Research Paper Assistant")
+inject_custom_css()
+hero_slot = st.empty()
+with hero_slot.container():
+    render_hero()
 
 models = load_shared_models()
 ensure_session_state(models)
@@ -395,6 +604,7 @@ chunks = st.session_state["chunks"]
 faiss_index = st.session_state["faiss_index"]
 bm25 = st.session_state["bm25"]
 library = models["summarize_library"](chunks)
+paper_aliases = models["get_paper_aliases"](chunks) if chunks else {}
 
 
 # ==================================================
@@ -402,127 +612,130 @@ library = models["summarize_library"](chunks)
 # ==================================================
 
 with st.sidebar:
-    st.title("📚 Paper Library")
+    st.markdown("### 📚 Paper Library")
 
-    st.subheader("Add Research Paper")
-    uploaded_files = st.file_uploader(
-        "Upload PDF file(s)",
-        type=["pdf"],
-        accept_multiple_files=True,
-        help="Uploaded PDFs are saved to data/raw/, chunked (text + tables), embedded, and added to FAISS + BM25.",
-    )
-
-    ingest_mode_label = st.radio(
-        "Index update mode",
-        ["Add to existing library", "Replace entire library"],
-        index=0,
-    )
-    ingest_mode = "append" if ingest_mode_label.startswith("Add") else "replace"
-
-    with st.expander("Chunking settings", expanded=False):
-        chunk_size = st.slider(
-            "Chunk size (chars)", 400, 1600, models["default_chunk_size"], 50
+    with st.expander("➕ Add Research Paper(s)", expanded=not library):
+        uploaded_files = st.file_uploader(
+            "Upload PDF file(s)",
+            type=["pdf"],
+            accept_multiple_files=True,
+            help="Uploaded PDFs are saved to data/raw/, chunked (text + tables), embedded, and added to FAISS + BM25.",
         )
-        chunk_overlap = st.slider(
-            "Chunk overlap (chars)", 0, 400, models["default_chunk_overlap"], 25
+        ingest_mode_label = st.radio(
+            "Index update mode",
+            ["Add to existing library", "Replace entire library"],
+            index=0,
         )
-        extract_tables = st.checkbox("Auto-extract tables", value=True)
+        ingest_mode = "append" if ingest_mode_label.startswith("Add") else "replace"
 
-    if st.button(
-        "Process & Build Vector DB",
-        type="primary",
-        disabled=not uploaded_files,
-    ):
-        with st.status("Processing uploaded paper(s)...", expanded=True) as status:
-            progress_bar = st.progress(0.0)
-            saved_paths = []
-            for file in uploaded_files:
-                dest = models["save_uploaded_pdf"](file.name, file.getvalue())
-                saved_paths.append(dest)
-                st.write(f"Saved `{dest.name}`")
+        with st.expander("Chunking settings", expanded=False):
+            chunk_size = st.slider(
+                "Chunk size (chars)", 400, 1600, models["default_chunk_size"], 50
+            )
+            chunk_overlap = st.slider(
+                "Chunk overlap (chars)", 0, 400, models["default_chunk_overlap"], 25
+            )
+            extract_tables = st.checkbox("Auto-extract tables", value=True)
 
-            def _on_progress(fraction, message):
-                progress_bar.progress(min(max(float(fraction), 0.0), 1.0))
-                status.update(label=message, state="running")
+        if st.button(
+            "Process & Build Vector DB",
+            type="primary",
+            disabled=not uploaded_files,
+            width="stretch",
+        ):
+            with st.status("Processing uploaded paper(s)...", expanded=True) as status:
+                progress_bar = st.progress(0.0)
+                saved_paths = []
+                for file in uploaded_files:
+                    dest = models["save_uploaded_pdf"](file.name, file.getvalue())
+                    saved_paths.append(dest)
+                    st.write(f"Saved `{dest.name}`")
 
-            try:
-                new_index, new_chunks, file_stats = models["ingest_pdfs"](
-                    saved_paths,
-                    embedding_model=models["embedding_model"],
-                    mode=ingest_mode,
-                    chunk_size=chunk_size,
-                    chunk_overlap=chunk_overlap,
-                    extract_tables=extract_tables,
-                    on_progress=_on_progress,
-                )
-                set_active_index(models, new_index, new_chunks)
-                for stat in file_stats:
-                    st.write(
-                        f"Indexed `{stat['source_file']}` — "
-                        f"{stat['pages']} pages, "
-                        f"{stat['text_chunks']} text chunks, "
-                        f"{stat['table_chunks']} table chunks"
+                def _on_progress(fraction, message):
+                    progress_bar.progress(min(max(float(fraction), 0.0), 1.0))
+                    status.update(label=message, state="running")
+
+                try:
+                    new_index, new_chunks, file_stats = models["ingest_pdfs"](
+                        saved_paths,
+                        embedding_model=models["embedding_model"],
+                        mode=ingest_mode,
+                        chunk_size=chunk_size,
+                        chunk_overlap=chunk_overlap,
+                        extract_tables=extract_tables,
+                        on_progress=_on_progress,
                     )
-
-                # Auto-extract structured PaperProfile for each uploaded paper
-                if models["gemini_client"] is not None:
+                    set_active_index(models, new_index, new_chunks)
                     for stat in file_stats:
-                        src = stat["source_file"]
-                        paper_chunks = [
-                            c for c in new_chunks
-                            if c.get("metadata", {}).get("source_file") == src
-                        ]
-                        status.update(
-                            label=f"Extracting structured profile for {src}...",
-                            state="running",
+                        st.write(
+                            f"Indexed `{stat['source_file']}` — "
+                            f"{stat['pages']} pages, "
+                            f"{stat['text_chunks']} text chunks, "
+                            f"{stat['table_chunks']} table chunks"
                         )
-                        try:
-                            prof = models["extract_paper_profile"](
-                                src,
-                                paper_chunks,
-                                client=models["gemini_client"],
-                            )
-                            st.write(
-                                f"Profile extracted for `{src}` — "
-                                f"field={int(prof.field_coverage * 100)}%, "
-                                f"evidence={int(prof.evidence_coverage * 100)}%, "
-                                f"quote_acc={int(prof.extraction_accuracy * 100)}% "
-                                f"({len(prof.headline_results)} metrics, {len(prof.review_flags)} flags)"
-                            )
-                        except Exception as p_exc:
-                            st.warning(
-                                f"Indexed `{src}`, but profile extraction failed: "
-                                f"{type(p_exc).__name__}: {p_exc}"
-                            )
-                else:
-                    st.warning("Skipped auto profile extraction (Gemini client not initialized).")
 
-                status.update(
-                    label=f"Vector DB ready ({new_index.ntotal} total vectors)!",
-                    state="complete",
-                    expanded=False,
-                )
-                st.rerun()
-            except Exception as exc:
-                status.update(label="Ingestion failed", state="error")
-                st.error(f"{type(exc).__name__}: {exc}")
+                    if models["gemini_client"] is not None:
+                        for stat in file_stats:
+                            src = stat["source_file"]
+                            p_chunks = [
+                                c for c in new_chunks
+                                if c.get("metadata", {}).get("source_file") == src
+                            ]
+                            status.update(
+                                label=f"Extracting structured profile for {src}...",
+                                state="running",
+                            )
+                            try:
+                                prof = models["extract_paper_profile"](
+                                    src,
+                                    p_chunks,
+                                    client=models["gemini_client"],
+                                )
+                                st.write(
+                                    f"Profile extracted for `{src}` — "
+                                    f"field={int(prof.field_coverage * 100)}%, "
+                                    f"evidence={int(prof.evidence_coverage * 100)}%, "
+                                    f"quote_acc={int(prof.extraction_accuracy * 100)}%"
+                                )
+                            except Exception as p_exc:
+                                st.warning(
+                                    f"Indexed `{src}`, but profile extraction failed: "
+                                    f"{type(p_exc).__name__}: {p_exc}"
+                                )
+                    else:
+                        st.warning("Skipped auto profile extraction (Gemini client not initialized).")
+
+                    status.update(
+                        label=f"Vector DB ready ({new_index.ntotal} total vectors)!",
+                        state="complete",
+                        expanded=False,
+                    )
+                    st.rerun()
+                except Exception as exc:
+                    status.update(label="Ingestion failed", state="error")
+                    st.error(f"{type(exc).__name__}: {exc}")
 
     st.divider()
 
-    st.subheader(f"Indexed Papers ({len(library)})")
+    st.markdown(f"**Indexed Papers ({len(library)})**")
     if not library:
         st.info("No papers indexed yet. Upload a PDF above to build the vector database.")
     else:
-        for paper in library:
+        badge_colors = ["#4F46E5", "#0EA5E9", "#0D9488", "#7C3AED", "#F59E0B", "#EC4899"]
+        for idx, paper in enumerate(library):
             col_info, col_del = st.columns([5, 1])
-            alias_label = models["get_paper_aliases"](chunks).get(paper["source_file"], "")
+            alias_label = paper_aliases.get(paper["source_file"], f"P{idx + 1}")
+            bcol = badge_colors[idx % len(badge_colors)]
             with col_info:
-                prefix = f"**{alias_label}:** " if alias_label else ""
-                st.markdown(f"{prefix}**{paper['source_file']}**")
-                st.caption(
-                    f"{paper['pages']} pages · "
-                    f"{paper['text_chunks']} text · "
-                    f"{paper['table_chunks']} table"
+                st.markdown(
+                    f'<div style="font-size:0.83rem;line-height:1.3;">'
+                    f'<span style="background:{bcol};color:#FFFFFF;padding:1px 7px;border-radius:999px;'
+                    f'font-size:0.70rem;font-weight:700;margin-right:5px;">{html.escape(alias_label)}</span>'
+                    f'<strong>{html.escape(paper["source_file"])}</strong><br>'
+                    f'<span style="color:#64748B;font-size:0.74rem;">'
+                    f'{paper["pages"]} pages · {paper["text_chunks"]} text · {paper["table_chunks"]} table'
+                    f'</span></div>',
+                    unsafe_allow_html=True,
                 )
             with col_del:
                 if st.button(
@@ -541,7 +754,7 @@ with st.sidebar:
 
     st.divider()
 
-    with st.expander("Retrieval & Model Settings", expanded=False):
+    with st.expander("⚙️ Retrieval & Model Settings", expanded=False):
         paper_options = ["All papers"] + [p["source_file"] for p in library]
         selected_paper = st.selectbox("Query scope", paper_options, index=0)
 
@@ -570,24 +783,82 @@ with st.sidebar:
 
     col_a, col_b = st.columns(2)
     with col_a:
-        if st.button("Clear chat"):
+        if st.button("Clear chat", width="stretch"):
             st.session_state["messages"] = []
             st.rerun()
     with col_b:
-        if st.button("Clear cache"):
+        if st.button("Clear cache", width="stretch"):
             st.session_state["answer_cache"] = {}
             st.toast("Answer cache cleared.")
 
 
 # ==================================================
-# 6. MAIN AREA
+# 6. LIVE HERO BANNER & COLORED KPI CARDS
 # ==================================================
 
-m1, m2, m3, m4 = st.columns(4)
-m1.metric("Indexed Papers", len(library))
-m2.metric("Vector Chunks", faiss_index.ntotal if faiss_index else 0)
-m3.metric("Active Model", selected_model)
-m4.metric("Cached Answers", len(st.session_state["answer_cache"]))
+with hero_slot.container():
+    render_hero(
+        paper_count=len(library),
+        vector_count=faiss_index.ntotal if faiss_index else 0,
+        active_model=selected_model,
+    )
+
+indexed_names = [p["source_file"] for p in library]
+profiles = [
+    p for p in models["load_all_profiles"]()
+    if p.source_file in indexed_names
+]
+profile_map = {p.source_file: p for p in profiles}
+missing_profile_papers = [name for name in indexed_names if name not in profile_map]
+eval_report = load_eval_report()
+
+avg_quote_acc = (
+    f"{int(round(sum(p.extraction_accuracy for p in profiles) / len(profiles) * 100))}%"
+    if profiles
+    else "—"
+)
+eval_mrr = (
+    f"{eval_report['retrieval_quality']['mrr']:.3f}"
+    if eval_report and "retrieval_quality" in eval_report
+    else "—"
+)
+
+k1, k2, k3, k4, k5 = st.columns(5)
+k1.markdown(
+    render_kpi_card("Indexed Papers", str(len(library)), f"{sum(p['pages'] for p in library)} total pages", "#4F46E5"),
+    unsafe_allow_html=True,
+)
+k2.markdown(
+    render_kpi_card(
+        "Vector Chunks",
+        f"{faiss_index.ntotal if faiss_index else 0:,}",
+        f"{sum(p['table_chunks'] for p in library)} table rows",
+        "#0EA5E9",
+    ),
+    unsafe_allow_html=True,
+)
+k3.markdown(
+    render_kpi_card(
+        "Extracted Profiles",
+        f"{len(profiles)} / {len(library)}",
+        f"Avg quote acc: {avg_quote_acc}",
+        "#10B981",
+    ),
+    unsafe_allow_html=True,
+)
+k4.markdown(
+    render_kpi_card("Eval MRR", eval_mrr, "Latest gold benchmark", "#7C3AED"),
+    unsafe_allow_html=True,
+)
+k5.markdown(
+    render_kpi_card(
+        "Cached Answers",
+        str(len(st.session_state["answer_cache"])),
+        f"Model: {selected_model}",
+        "#F59E0B",
+    ),
+    unsafe_allow_html=True,
+)
 
 if models["gemini_error"]:
     st.error(
@@ -595,9 +866,26 @@ if models["gemini_error"]:
         "Check that `GEMINI_API_KEY` is set in your `.env` file."
     )
 
-tab_chat, tab_profiles, tab_explorer = st.tabs(
-    ["💬 Ask Questions", "📊 Paper Profiles & Compare", "🧩 Chunk & Index Explorer"]
-)
+# Pre-compute shared comparison & gap reports once per rerun when >= 2 profiles exist
+full_comparison_report = None
+full_gap_report = None
+if len(profiles) >= 2:
+    full_comparison_report = models["compare_papers"](profiles)
+    full_gap_report = models["run_gap_analysis"](profiles, comparison=full_comparison_report)
+
+
+# ==================================================
+# 7. MAIN 5-TAB DASHBOARD
+# ==================================================
+
+tab_chat, tab_compare, tab_gaps, tab_eval, tab_explorer = st.tabs([
+    "💬 Ask Questions",
+    "📊 Comparative Dashboard",
+    "🔬 Research Gaps & QA",
+    "📈 Eval Scorecard",
+    "🧩 Corpus Explorer",
+])
+
 
 # -------- TAB 1: CHAT --------
 with tab_chat:
@@ -605,7 +893,24 @@ with tab_chat:
         st.info("Upload a research paper PDF in the sidebar and click **Process & Build Vector DB** to start querying.")
     else:
         if selected_paper != "All papers":
-            st.caption(f"Querying only: **{selected_paper}**")
+            alias = paper_aliases.get(selected_paper, "")
+            st.markdown(
+                f'{render_badge("moderate", f"Scoped to {alias}" if alias else "Filtered")} '
+                f'<span style="font-size:0.86rem;color:#334155;"><strong>{html.escape(selected_paper)}</strong></span>',
+                unsafe_allow_html=True,
+            )
+
+        if not st.session_state["messages"]:
+            st.markdown(
+                '<div class="rl-section-title">✨ Try a quick research question</div>',
+                unsafe_allow_html=True,
+            )
+            scols = st.columns(2)
+            for idx, sq in enumerate(STARTER_QUESTIONS):
+                with scols[idx % 2]:
+                    if st.button(f"💡 {sq}", key=f"starter_{idx}", width="stretch"):
+                        st.session_state["pending_question"] = sq
+                        st.rerun()
 
         for msg in st.session_state["messages"]:
             with st.chat_message(msg["role"]):
@@ -614,9 +919,10 @@ with tab_chat:
                     if msg.get("timing"):
                         st.caption(msg["timing"])
                     if msg.get("sources"):
-                        render_sources(msg["sources"])
+                        render_sources(msg["sources"], paper_aliases)
 
-        question = st.chat_input("Ask a question about your research paper(s)...")
+        chat_input_q = st.chat_input("Ask a question about your research paper(s)...")
+        question = chat_input_q or st.session_state.pop("pending_question", None)
         if question:
             st.session_state["messages"].append({"role": "user", "content": question})
             with st.chat_message("user"):
@@ -634,9 +940,9 @@ with tab_chat:
                 if cache_key in st.session_state["answer_cache"]:
                     cached = st.session_state["answer_cache"][cache_key]
                     st.markdown(cached["answer"])
-                    timing_text = "Cache hit: 0.000s"
+                    timing_text = "⚡ Cache hit: 0.000s"
                     st.caption(timing_text)
-                    render_sources(cached["sources"])
+                    render_sources(cached["sources"], paper_aliases)
                     st.session_state["messages"].append({
                         "role": "assistant",
                         "content": cached["answer"],
@@ -671,7 +977,7 @@ with tab_chat:
                         max_candidates=rerank_candidates,
                         prioritize_numerical=True,
                     )
-                    reranked, validation = models["ensure_complete_evidence"](
+                    reranked, _ = models["ensure_complete_evidence"](
                         question=question,
                         model=models["embedding_model"],
                         index=faiss_index,
@@ -695,7 +1001,7 @@ with tab_chat:
                             model_name=selected_model,
                             thinking_level=thinking_level,
                             max_output_tokens=max_output_tokens,
-                            paper_aliases=models["get_paper_aliases"](chunks),
+                            paper_aliases=paper_aliases,
                         ):
                             if ttft_holder["ttft"] is None:
                                 ttft_holder["ttft"] = time.perf_counter() - t_gen_start
@@ -712,13 +1018,13 @@ with tab_chat:
                             else "N/A"
                         )
                         timing_text = (
-                            f"Retrieval: {t_retrieve:.3f}s | "
+                            f"⏱️ Retrieval: {t_retrieve:.3f}s | "
                             f"Rerank ({min(len(retrieved), rerank_candidates)}→{len(reranked)}): {t_rerank:.3f}s | "
                             f"Gemini TTFT: {ttft_str} | Gemini total: {t_gen:.2f}s | "
                             f"Total: {t_total:.2f}s"
                         )
                         st.caption(timing_text)
-                        render_sources(reranked)
+                        render_sources(reranked, paper_aliases)
 
                         if isinstance(answer_text, str) and answer_text.strip():
                             st.session_state["answer_cache"][cache_key] = {
@@ -735,26 +1041,19 @@ with tab_chat:
                         st.error(f"Gemini request failed: {type(exc).__name__}: {exc}")
 
 
-# -------- TAB 2: PAPER PROFILES & COMPARE --------
-with tab_profiles:
-    indexed_names = [p["source_file"] for p in library]
-    profiles = [
-        p for p in models["load_all_profiles"]()
-        if p.source_file in indexed_names
-    ]
-    profile_map = {p.source_file: p for p in profiles}
-    missing_profile_papers = [name for name in indexed_names if name not in profile_map]
-
-    col_p1, col_p2, col_p3 = st.columns([2, 2, 2])
-    with col_p1:
+# -------- TAB 2: COMPARATIVE DASHBOARD --------
+with tab_compare:
+    bar_c1, bar_c2, bar_c3 = st.columns([3, 1.4, 1.4])
+    with bar_c1:
         st.caption(
-            f"Extracted profiles: **{len(profiles)} / {len(indexed_names)}** indexed papers"
+            f"Extracted structured profiles: **{len(profiles)} / {len(indexed_names)}** indexed papers"
         )
-    with col_p2:
+    with bar_c2:
         if st.button(
             f"Extract missing ({len(missing_profile_papers)})",
             disabled=not missing_profile_papers or models["gemini_client"] is None,
             type="primary",
+            width="stretch",
         ):
             with st.spinner("Extracting structured profile(s)..."):
                 for src in missing_profile_papers:
@@ -772,10 +1071,11 @@ with tab_profiles:
                     except Exception as exc:
                         st.error(f"Failed for `{src}`: {type(exc).__name__}: {exc}")
             st.rerun()
-    with col_p3:
+    with bar_c3:
         if st.button(
-            "Re-extract all profiles",
+            "Re-extract all",
             disabled=not indexed_names or models["gemini_client"] is None,
+            width="stretch",
         ):
             with st.spinner("Re-extracting all structured profiles..."):
                 for src in indexed_names:
@@ -795,250 +1095,380 @@ with tab_profiles:
             st.rerun()
 
     if not profiles:
-        st.info("No paper profiles extracted yet. Click **Extract missing** above (or upload a new PDF to auto-extract).")
+        st.info("No paper profiles extracted yet. Click **Extract missing** above (or upload a PDF to auto-extract).")
     else:
-        st.subheader("Structured Comparison Table")
-        comp_df = models["profiles_to_dataframe"](profiles)
-        st.dataframe(comp_df, hide_index=True)
-
-        csv_bytes = comp_df.to_csv(index=False).encode("utf-8")
-        st.download_button(
-            "Download Comparison CSV",
-            data=csv_bytes,
-            file_name="paper_comparison.csv",
-            mime="text/csv",
+        selected_comp_files = st.multiselect(
+            "Papers included in dashboard comparison",
+            options=[p.source_file for p in profiles],
+            default=[p.source_file for p in profiles],
+            format_func=lambda f: f"{paper_aliases.get(f, '')} · {f}" if paper_aliases.get(f) else f,
         )
+        active_profiles = [p for p in profiles if p.source_file in selected_comp_files]
 
-        # Formal Cross-Paper Comparison Engine (requires >= 2 profiles)
-        if len(profiles) >= 2:
-            st.divider()
-            st.subheader("Formal Comparability Assessment")
-            st.caption(
-                "Rule-based comparability check (never compares values solely because both "
-                "papers report the same field)."
+        if not active_profiles:
+            st.warning("Select at least one paper above to display the comparative dashboard.")
+        else:
+            active_report = (
+                models["compare_papers"](active_profiles)
+                if len(active_profiles) >= 2
+                else None
             )
-            report = models["compare_papers"](profiles)
-            dfs = models["comparison_report_to_dataframes"](report)
 
-            st.markdown("**Sample Size & Study Characteristics**")
-            st.dataframe(dfs["study_df"], hide_index=True)
+            # Row 1: Hero Forest Plot (AUC + 95% CIs)
+            auc_chart = make_auc_comparison_chart(active_profiles, paper_aliases)
+            if auc_chart is not None:
+                with st.container(border=True):
+                    st.altair_chart(auc_chart, width="stretch", theme=None)
 
-            if not dfs["metrics_df"].empty:
-                st.markdown("**Normalized Quantitative Metrics**")
-                st.dataframe(dfs["metrics_df"], hide_index=True)
+            # Row 2: Sample Size by Counted Entity + Comparability Donut
+            if active_report is not None:
+                ch1, ch2 = st.columns([3, 2])
+                with ch1:
+                    ss_chart = make_sample_size_chart(active_report.sample_sizes, paper_aliases)
+                    if ss_chart is not None:
+                        with st.container(border=True):
+                            st.altair_chart(ss_chart, width="stretch", theme=None)
+                with ch2:
+                    donut = make_comparability_donut(active_report)
+                    if donut is not None:
+                        with st.container(border=True):
+                            st.altair_chart(donut, width="stretch", theme=None)
 
-            for mc in report.metric_comparisons:
-                badge = {
-                    "directly_comparable": "Directly comparable",
-                    "partially_comparable": "Partially comparable",
-                    "not_directly_comparable": "Not directly comparable",
-                    "insufficient_evidence": "Insufficient evidence",
-                }.get(mc.comparability, mc.comparability)
-                st.markdown(
-                    f"- **{mc.metric_name}** (`role={mc.role_scope}`): **{badge}**"
-                    + (f" — {mc.delta_note}" if mc.delta_note else "")
-                )
-                for r in mc.reasons:
-                    st.caption(f"  {r}")
+            # Row 3: Profile Quality + Evidence Strength
+            qch1, qch2 = st.columns(2)
+            with qch1:
+                qual_chart = make_profile_quality_chart(active_profiles, paper_aliases)
+                if qual_chart is not None:
+                    with st.container(border=True):
+                        st.altair_chart(qual_chart, width="stretch", theme=None)
+            with qch2:
+                str_chart = make_evidence_strength_chart(active_profiles, paper_aliases)
+                if str_chart is not None:
+                    with st.container(border=True):
+                        st.altair_chart(str_chart, width="stretch", theme=None)
 
-            if report.within_paper_notes:
-                with st.expander(f"Within-Paper Metric Distinctions ({len(report.within_paper_notes)})", expanded=False):
-                    for wp in report.within_paper_notes:
-                        if wp.classification == "potential_conflict":
-                            st.warning(f"**{wp.source_file}** (`{wp.metric_name}`): {wp.note}")
-                        else:
-                            st.info(f"**{wp.source_file}** (`{wp.metric_name}`): {wp.note}")
+            # Structured Side-by-Side Table
+            st.markdown('<div class="rl-section-title">📋 Structured Comparison Table</div>', unsafe_allow_html=True)
+            comp_df = models["profiles_to_dataframe"](active_profiles)
+            st.dataframe(comp_df, hide_index=True, width="stretch")
 
-            if report.review_flags:
-                with st.expander(f"Comparison Review Flags ({len(report.review_flags)})", expanded=False):
-                    for fl in report.review_flags:
-                        st.warning(fl)
-
-            dl_md, dl_json = st.columns(2)
-            with dl_md:
-                st.download_button(
-                    "Download Comparison Markdown",
-                    data=models["format_report_markdown"](report).encode("utf-8"),
-                    file_name="comparison_report.md",
-                    mime="text/markdown",
-                )
-            with dl_json:
-                st.download_button(
-                    "Download Comparison JSON",
-                    data=report.model_dump_json(indent=2).encode("utf-8"),
-                    file_name="comparison_report.json",
-                    mime="application/json",
-                )
-
-            st.divider()
-            st.subheader("Research Gap Analysis")
-            gap_report = models["run_gap_analysis"](profiles, comparison=report)
-            st.info(gap_report.scope_disclaimer)
-
-            g1, g2, g3, g4 = st.columns(4)
-            g1.metric("Observed Gaps", gap_report.observed_count)
-            g2.metric("Potential Gaps", gap_report.potential_count)
-            g3.metric("Research Hypotheses", gap_report.hypothesis_count)
-            g4.metric("Data-Quality Issues", gap_report.data_quality_count)
-
-            gap_df = models["gap_report_to_dataframe"](gap_report)
-            st.dataframe(gap_df, hide_index=True)
-
-            for gf in gap_report.findings:
-                with st.expander(
-                    f"[{gf.gap_id}] {gf.title} · `{gf.level}` · validation=`{gf.validation_status}`",
-                    expanded=False,
-                ):
-                    st.markdown(gf.description)
-                    if gf.supporting_gap_ids:
-                        st.caption(f"Motivated by: {', '.join(gf.supporting_gap_ids)}")
-                    if gf.suggested_direction:
-                        st.markdown(f"**Suggested direction:** {gf.suggested_direction}")
-                    if gf.validation_notes:
-                        st.caption("Validation notes: " + " | ".join(gf.validation_notes))
-                    if gf.evidence:
-                        for ev in gf.evidence:
-                            st.caption(f"`{ev.chunk_id}` · Page {ev.page}")
-                            st.code(ev.quote, language=None)
-
-            if gap_report.data_quality_issues:
-                with st.expander(
-                    f"Input Data-Quality Issues ({gap_report.data_quality_count}) — not scientific research gaps",
-                    expanded=False,
-                ):
-                    for dq in gap_report.data_quality_issues:
-                        st.warning(f"**[{dq.gap_id}] {dq.title}:** {dq.description}")
-                        if dq.suggested_direction:
-                            st.caption(dq.suggested_direction)
-
-            g_md, g_json = st.columns(2)
-            with g_md:
-                st.download_button(
-                    "Download Gap Report Markdown",
-                    data=models["format_gap_report_markdown"](gap_report).encode("utf-8"),
-                    file_name="gap_report.md",
-                    mime="text/markdown",
-                )
-            with g_json:
-                st.download_button(
-                    "Download Gap Report JSON",
-                    data=gap_report.model_dump_json(indent=2).encode("utf-8"),
-                    file_name="gap_report.json",
-                    mime="application/json",
-                )
-
-        st.divider()
-        st.subheader("Individual Paper Profiles (Evidence-Traceable)")
-
-        field_labels = {
-            "title": "Title",
-            "year": "Year",
-            "research_domain": "Research domain",
-            "study_type": "Study type",
-            "dataset": "Dataset",
-            "sample_size": "Sample size",
-            "models": "Models",
-            "evaluation_metrics": "Evaluation metrics",
-            "key_finding": "Key finding",
-            "limitations": "Limitations",
-        }
-
-        for prof in profiles:
-            header = (
-                f"{prof.source_file} · "
-                f"Field {int(prof.field_coverage * 100)}% · "
-                f"Evidence {int(prof.evidence_coverage * 100)}% · "
-                f"Quote Acc {int(prof.extraction_accuracy * 100)}% · "
-                f"{len(prof.review_flags)} flags"
+            st.download_button(
+                "⬇️ Download Comparison CSV",
+                data=comp_df.to_csv(index=False).encode("utf-8"),
+                file_name="paper_comparison.csv",
+                mime="text/csv",
             )
-            with st.expander(header, expanded=False):
-                st.caption(
-                    f"Schema `{prof.schema_version}` · Model `{prof.extraction_model}` · "
-                    f"Extracted `{prof.extracted_at}`"
-                )
-                q1, q2, q3 = st.columns(3)
-                q1.metric("Field Coverage", f"{int(prof.field_coverage * 100)}%")
-                q2.metric("Evidence Coverage", f"{int(prof.evidence_coverage * 100)}%")
-                q3.metric("Quote-Level Accuracy", f"{int(prof.extraction_accuracy * 100)}%")
-                sc = prof.strength_counts or {}
-                st.caption(
-                    f"Evidence strength (tracked separately from numeric scores): "
-                    f"**strong** {sc.get('strong', 0)} · "
-                    f"**moderate** {sc.get('moderate', 0)} · "
-                    f"**interpretive** {sc.get('interpretive', 0)} · "
-                    f"**unverified** {sc.get('unverified', 0)}"
-                )
-                st.caption(
-                    "Quote-Level Accuracy checks verbatim quotes, normalized numbers, and counted "
-                    "units/entities automatically; it cannot verify scientific interpretation "
-                    "(e.g., synthesized limitations remain labeled `interpretive`)."
-                )
-                if prof.unclear_fields:
-                    st.info(f"Unclear fields (not counted as reported): {', '.join(prof.unclear_fields)}")
-                if prof.missing_fields:
-                    st.caption(f"Explicitly not reported: {', '.join(prof.missing_fields)}")
-                if prof.review_flags:
-                    st.warning("Review flags:\n- " + "\n- ".join(prof.review_flags))
 
-                for fname in models["core_profile_fields"]:
-                    field = getattr(prof, fname)
-                    label = field_labels.get(fname, fname)
-                    val_text = field.value if field.value else f"*{field.status}*"
-                    pages_str = (
-                        f" (p. {', '.join(str(e.page) for e in field.evidence)})"
-                        if field.evidence
+            # Formal Comparability Assessment
+            if active_report is not None:
+                st.divider()
+                st.markdown('<div class="rl-section-title">⚖️ Formal Comparability Assessment</div>', unsafe_allow_html=True)
+                st.caption(
+                    "Rule-based comparability check — never compares values solely because both papers report the same field."
+                )
+                dfs = models["comparison_report_to_dataframes"](active_report)
+
+                st.markdown("**Sample Size & Study Characteristics**")
+                st.dataframe(dfs["study_df"], hide_index=True, width="stretch")
+
+                if not dfs["metrics_df"].empty:
+                    st.markdown("**Normalized Quantitative Metrics**")
+                    st.dataframe(dfs["metrics_df"], hide_index=True, width="stretch")
+
+                st.markdown("**Comparability Decisions**")
+                for mc in active_report.metric_comparisons:
+                    badge_html = render_badge(mc.comparability)
+                    delta_html = (
+                        f' <span style="color:#475569;">— {html.escape(mc.delta_note)}</span>'
+                        if mc.delta_note
+                        else ""
+                    )
+                    reasons_html = (
+                        '<div style="font-size:0.80rem;color:#64748B;margin-top:4px;">'
+                        + "<br>".join(html.escape(r) for r in mc.reasons)
+                        + "</div>"
+                        if mc.reasons
                         else ""
                     )
                     st.markdown(
-                        f"**{label}:** {val_text}{pages_str} — `{field.evidence_strength}`"
+                        f'<div class="rl-card">'
+                        f'<strong>{html.escape(mc.metric_name)}</strong> '
+                        f'<code style="font-size:0.78rem;">role={html.escape(mc.role_scope)}</code> &nbsp; '
+                        f'{badge_html}{delta_html}{reasons_html}'
+                        f'</div>',
+                        unsafe_allow_html=True,
                     )
-                    if field.evidence:
-                        with st.expander(f"Evidence for {label} ({len(field.evidence)})", expanded=False):
-                            for ev in field.evidence:
-                                st.caption(f"`{ev.chunk_id}` · Page {ev.page}")
-                                st.code(ev.quote, language=None)
 
-                if prof.headline_results:
-                    st.markdown("**Extracted Quantitative Results**")
-                    m_df = pd.DataFrame([
-                        {
-                            "Metric": m.metric_name,
-                            "Role": m.role,
-                            "Subject": m.subject,
-                            "Cohort": m.cohort or "—",
-                            "Value": m.value,
-                            "CI": m.ci or "—",
-                            "Strength": m.evidence_strength,
-                            "Pages": ", ".join(str(e.page) for e in m.evidence) if m.evidence else "—",
-                        }
-                        for m in prof.headline_results
-                    ])
-                    st.dataframe(m_df, hide_index=True)
+                if active_report.within_paper_notes:
+                    with st.expander(f"Within-Paper Metric Distinctions ({len(active_report.within_paper_notes)})", expanded=False):
+                        for wp in active_report.within_paper_notes:
+                            if wp.classification == "potential_conflict":
+                                st.warning(f"**{wp.source_file}** (`{wp.metric_name}`): {wp.note}")
+                            else:
+                                st.info(f"**{wp.source_file}** (`{wp.metric_name}`): {wp.note}")
 
-                if st.button(
-                    f"Re-extract {prof.source_file}",
-                    key=f"reextract_{prof.paper_id}",
-                    disabled=models["gemini_client"] is None,
-                ):
-                    with st.spinner(f"Re-extracting {prof.source_file}..."):
-                        p_chunks = [
-                            c for c in chunks
-                            if c.get("metadata", {}).get("source_file") == prof.source_file
-                        ]
-                        models["extract_paper_profile"](
-                            prof.source_file,
-                            p_chunks,
-                            client=models["gemini_client"],
-                            model_name=selected_model,
+                if active_report.review_flags:
+                    with st.expander(f"Comparison Review Flags ({len(active_report.review_flags)})", expanded=False):
+                        for fl in active_report.review_flags:
+                            st.warning(fl)
+
+                dl_md, dl_json = st.columns(2)
+                with dl_md:
+                    st.download_button(
+                        "⬇️ Download Comparison Markdown",
+                        data=models["format_report_markdown"](active_report).encode("utf-8"),
+                        file_name="comparison_report.md",
+                        mime="text/markdown",
+                    )
+                with dl_json:
+                    st.download_button(
+                        "⬇️ Download Comparison JSON",
+                        data=active_report.model_dump_json(indent=2).encode("utf-8"),
+                        file_name="comparison_report.json",
+                        mime="application/json",
+                    )
+
+            # Individual Profiles
+            st.divider()
+            st.markdown('<div class="rl-section-title">🧾 Individual Paper Profiles (Evidence-Traceable)</div>', unsafe_allow_html=True)
+            field_labels = {
+                "title": "Title",
+                "year": "Year",
+                "research_domain": "Research domain",
+                "study_type": "Study type",
+                "dataset": "Dataset",
+                "sample_size": "Sample size",
+                "models": "Models",
+                "evaluation_metrics": "Evaluation metrics",
+                "key_finding": "Key finding",
+                "limitations": "Limitations",
+            }
+            for prof in active_profiles:
+                alias = paper_aliases.get(prof.source_file, "")
+                header = (
+                    f"{alias + ' · ' if alias else ''}{prof.source_file} · "
+                    f"Field {int(prof.field_coverage * 100)}% · "
+                    f"Evidence {int(prof.evidence_coverage * 100)}% · "
+                    f"Quote Acc {int(prof.extraction_accuracy * 100)}% · "
+                    f"{len(prof.review_flags)} flags"
+                )
+                with st.expander(header, expanded=False):
+                    st.caption(
+                        f"Schema `{prof.schema_version}` · Model `{prof.extraction_model}` · "
+                        f"Extracted `{prof.extracted_at}`"
+                    )
+                    q1, q2, q3 = st.columns(3)
+                    q1.markdown(render_kpi_card("Field Coverage", f"{int(prof.field_coverage * 100)}%", "", "#4F46E5"), unsafe_allow_html=True)
+                    q2.markdown(render_kpi_card("Evidence Coverage", f"{int(prof.evidence_coverage * 100)}%", "", "#0EA5E9"), unsafe_allow_html=True)
+                    q3.markdown(render_kpi_card("Quote Accuracy", f"{int(prof.extraction_accuracy * 100)}%", "", "#10B981"), unsafe_allow_html=True)
+
+                    sc = prof.strength_counts or {}
+                    st.markdown(
+                        "Evidence strength: "
+                        + render_badge("strong", f"strong {sc.get('strong', 0)}")
+                        + render_badge("moderate", f"moderate {sc.get('moderate', 0)}")
+                        + render_badge("interpretive", f"interpretive {sc.get('interpretive', 0)}")
+                        + render_badge("unverified", f"unverified {sc.get('unverified', 0)}"),
+                        unsafe_allow_html=True,
+                    )
+                    if prof.unclear_fields:
+                        st.info(f"Unclear fields (not counted as reported): {', '.join(prof.unclear_fields)}")
+                    if prof.missing_fields:
+                        st.caption(f"Explicitly not reported: {', '.join(prof.missing_fields)}")
+                    if prof.review_flags:
+                        st.warning("Review flags:\n- " + "\n- ".join(prof.review_flags))
+
+                    for fname in models["core_profile_fields"]:
+                        field = getattr(prof, fname)
+                        label = field_labels.get(fname, fname)
+                        val_text = html.escape(field.value) if field.value else f"<em>{html.escape(field.status)}</em>"
+                        pages_str = (
+                            f" (p. {', '.join(str(e.page) for e in field.evidence)})"
+                            if field.evidence
+                            else ""
                         )
-                    st.rerun()
+                        st.markdown(
+                            f"**{label}:** {val_text}{pages_str} {render_badge(field.evidence_strength)}",
+                            unsafe_allow_html=True,
+                        )
+                        if field.evidence:
+                            with st.expander(f"Evidence for {label} ({len(field.evidence)})", expanded=False):
+                                for ev in field.evidence:
+                                    st.caption(f"`{ev.chunk_id}` · Page {ev.page}")
+                                    st.code(ev.quote, language=None)
+
+                    if prof.headline_results:
+                        st.markdown("**Extracted Quantitative Results**")
+                        m_df = pd.DataFrame([
+                            {
+                                "Metric": m.metric_name,
+                                "Role": m.role,
+                                "Subject": m.subject,
+                                "Cohort": m.cohort or "—",
+                                "Value": m.value,
+                                "CI": m.ci or "—",
+                                "Strength": m.evidence_strength,
+                                "Pages": ", ".join(str(e.page) for e in m.evidence) if m.evidence else "—",
+                            }
+                            for m in prof.headline_results
+                        ])
+                        st.dataframe(m_df, hide_index=True, width="stretch")
+
+                    if st.button(
+                        f"🔄 Re-extract {prof.source_file}",
+                        key=f"reextract_{prof.paper_id}",
+                        disabled=models["gemini_client"] is None,
+                    ):
+                        with st.spinner(f"Re-extracting {prof.source_file}..."):
+                            p_chunks = [
+                                c for c in chunks
+                                if c.get("metadata", {}).get("source_file") == prof.source_file
+                            ]
+                            models["extract_paper_profile"](
+                                prof.source_file,
+                                p_chunks,
+                                client=models["gemini_client"],
+                                model_name=selected_model,
+                            )
+                        st.rerun()
 
 
-# -------- TAB 3: CHUNK & INDEX EXPLORER --------
+# -------- TAB 3: RESEARCH GAPS & QA --------
+with tab_gaps:
+    if full_gap_report is None:
+        st.info("Extract at least **2 paper profiles** to generate the Research Gap & QA analysis.")
+    else:
+        st.info(full_gap_report.scope_disclaimer)
+
+        g1, g2, g3, g4 = st.columns(4)
+        g1.markdown(render_kpi_card("Observed Gaps", str(full_gap_report.observed_count), "Missing in analyzed sample", "#EF4444"), unsafe_allow_html=True)
+        g2.markdown(render_kpi_card("Potential Gaps", str(full_gap_report.potential_count), "Patterns to investigate", "#F59E0B"), unsafe_allow_html=True)
+        g3.markdown(render_kpi_card("Hypotheses", str(full_gap_report.hypothesis_count), "Needs broader review", "#7C3AED"), unsafe_allow_html=True)
+        g4.markdown(render_kpi_card("Data-Quality Issues", str(full_gap_report.data_quality_count), "Separated from gaps", "#64748B"), unsafe_allow_html=True)
+
+        gap_chart = make_gap_breakdown_chart(full_gap_report)
+        with st.container(border=True):
+            st.altair_chart(gap_chart, width="stretch", theme=None)
+
+        st.markdown('<div class="rl-section-title">🔬 Scientific Findings</div>', unsafe_allow_html=True)
+        gap_df = models["gap_report_to_dataframe"](full_gap_report)
+        st.dataframe(gap_df, hide_index=True, width="stretch")
+
+        for gf in full_gap_report.findings:
+            with st.expander(f"[{gf.gap_id}] {gf.title}", expanded=False):
+                st.markdown(
+                    render_badge(gf.level) + render_badge(gf.validation_status)
+                    + f'<span style="font-size:0.78rem;color:#64748B;">category: <code>{html.escape(gf.category)}</code></span>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(gf.description)
+                if gf.supporting_gap_ids:
+                    st.caption(f"Motivated by: {', '.join(gf.supporting_gap_ids)}")
+                if gf.suggested_direction:
+                    st.markdown(f"**Suggested direction:** {gf.suggested_direction}")
+                if gf.validation_notes:
+                    st.caption("Validation notes: " + " | ".join(gf.validation_notes))
+                if gf.evidence:
+                    for ev in gf.evidence:
+                        st.caption(f"`{ev.chunk_id}` · Page {ev.page}")
+                        st.code(ev.quote, language=None)
+
+        if full_gap_report.data_quality_issues:
+            st.markdown(
+                '<div class="rl-section-title">🛠️ Input Data-Quality Issues (Not Scientific Gaps)</div>',
+                unsafe_allow_html=True,
+            )
+            for dq in full_gap_report.data_quality_issues:
+                st.warning(f"**[{dq.gap_id}] {dq.title}:** {dq.description}")
+                if dq.suggested_direction:
+                    st.caption(dq.suggested_direction)
+
+        g_md, g_json = st.columns(2)
+        with g_md:
+            st.download_button(
+                "⬇️ Download Gap Report Markdown",
+                data=models["format_gap_report_markdown"](full_gap_report).encode("utf-8"),
+                file_name="gap_report.md",
+                mime="text/markdown",
+            )
+        with g_json:
+            st.download_button(
+                "⬇️ Download Gap Report JSON",
+                data=full_gap_report.model_dump_json(indent=2).encode("utf-8"),
+                file_name="gap_report.json",
+                mime="application/json",
+            )
+
+
+# -------- TAB 4: EVALUATION SCORECARD --------
+with tab_eval:
+    if not eval_report:
+        st.info(
+            "No evaluation report found yet. Run `.venv\\Scripts\\python.exe src\\eval_framework.py` "
+            "to generate `data/eval/latest_eval_report.json`."
+        )
+    else:
+        rq = eval_report.get("retrieval_quality", {})
+        eq = eval_report.get("extraction_quality", {})
+        cq = eval_report.get("comparison_quality", {})
+        gq = eval_report.get("gap_quality", {})
+
+        st.caption(
+            f"Gold dataset `v{eval_report.get('gold_dataset_version', '1.0')}` · "
+            f"Cases: **{rq.get('cases', 0)}** · "
+            f"Generated: `{eval_report.get('generated_at', '—')}`"
+        )
+
+        e1, e2, e3, e4 = st.columns(4)
+        e1.markdown(render_kpi_card("Retrieval MRR", f"{rq.get('mrr', 0):.3f}", f"Hit@5: {rq.get('hit_at_5', 0):.3f}", "#4F46E5"), unsafe_allow_html=True)
+        e2.markdown(render_kpi_card("Recall@5 / @10", f"{rq.get('recall_at_5', 0):.3f}", f"Recall@10: {rq.get('recall_at_10', 0):.3f}", "#0EA5E9"), unsafe_allow_html=True)
+        e3.markdown(render_kpi_card("Norm Precision@5", f"{rq.get('normalized_precision_at_5', 0):.3f}", f"Raw P@5: {rq.get('precision_at_5', 0):.3f}", "#10B981"), unsafe_allow_html=True)
+        e4.markdown(render_kpi_card("Unit/Entity Acc", f"{eq.get('unit_entity_accuracy', 0):.3f}", f"False Comp: {cq.get('false_comparability_rate', 0):.3f}", "#7C3AED"), unsafe_allow_html=True)
+
+        ec1, ec2 = st.columns([2, 3])
+        with ec1:
+            dim_chart = make_eval_dimensions_chart(eval_report)
+            if dim_chart is not None:
+                with st.container(border=True):
+                    st.altair_chart(dim_chart, width="stretch", theme=None)
+        with ec2:
+            q_chart = make_eval_query_chart(eval_report)
+            if q_chart is not None:
+                with st.container(border=True):
+                    st.altair_chart(q_chart, width="stretch", theme=None)
+
+        st.markdown('<div class="rl-section-title">🎯 Per-Query Retrieval Breakdown</div>', unsafe_allow_html=True)
+        if rq.get("details"):
+            st.dataframe(pd.DataFrame(rq["details"]), hide_index=True, width="stretch")
+
+        dc1, dc2 = st.columns(2)
+        with dc1:
+            st.markdown('<div class="rl-section-title">🧪 Extraction Details</div>', unsafe_allow_html=True)
+            if eq.get("details"):
+                st.dataframe(pd.DataFrame(eq["details"]), hide_index=True, width="stretch")
+        with dc2:
+            st.markdown('<div class="rl-section-title">⚖️ Comparison Checks</div>', unsafe_allow_html=True)
+            if cq.get("details"):
+                st.dataframe(pd.DataFrame(cq["details"]), hide_index=True, width="stretch")
+
+
+# -------- TAB 5: CORPUS EXPLORER --------
 with tab_explorer:
     if not chunks:
         st.info("No chunks available yet. Upload and process a PDF first.")
     else:
+        ex1, ex2 = st.columns([3, 2])
+        with ex1:
+            comp_chart = make_corpus_composition_chart(library, paper_aliases)
+            if comp_chart is not None:
+                with st.container(border=True):
+                    st.altair_chart(comp_chart, width="stretch", theme=None)
+        with ex2:
+            hist_chart = make_chunk_length_histogram(chunks)
+            if hist_chart is not None:
+                with st.container(border=True):
+                    st.altair_chart(hist_chart, width="stretch", theme=None)
+
         col_f1, col_f2, col_f3 = st.columns([2, 1, 2])
         with col_f1:
             filter_paper = st.selectbox(
@@ -1073,6 +1503,7 @@ with tab_explorer:
             df = pd.DataFrame([
                 {
                     "chunk_id": c["chunk_id"],
+                    "paper": paper_aliases.get(c.get("metadata", {}).get("source_file", ""), ""),
                     "source_file": c.get("metadata", {}).get("source_file", "Unknown"),
                     "page": c.get("metadata", {}).get("page", "N/A"),
                     "type": c.get("metadata", {}).get("content_type", "text"),
@@ -1081,9 +1512,9 @@ with tab_explorer:
                 }
                 for c in filtered_chunks
             ])
-            st.dataframe(df, hide_index=True)
+            st.dataframe(df, hide_index=True, width="stretch")
 
-            st.subheader("Inspect chunks")
+            st.markdown('<div class="rl-section-title">🔎 Inspect Chunks</div>', unsafe_allow_html=True)
             for chunk in filtered_chunks[:25]:
                 meta = chunk.get("metadata", {})
                 title = (

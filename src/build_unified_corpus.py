@@ -77,7 +77,26 @@ def is_useful_block(text):
 # 3. EXTRACT NORMAL TEXT FROM PDF
 # ==================================================
 
-def extract_page_text(page, page_number, skip_rotated_pages=None):
+def _bbox_overlaps_any(block_bbox, exclude_bboxes, threshold=0.35):
+    """Return True if a text block overlaps any excluded table bounding box."""
+    if not block_bbox or not exclude_bboxes:
+        return False
+    bx0, by0, bx1, by1 = block_bbox
+    b_area = max(0.0, bx1 - bx0) * max(0.0, by1 - by0)
+    if b_area <= 0:
+        return False
+    for tx0, ty0, tx1, ty1 in exclude_bboxes:
+        ix0 = max(bx0, tx0)
+        iy0 = max(by0, ty0)
+        ix1 = min(bx1, tx1)
+        iy1 = min(by1, ty1)
+        i_area = max(0.0, ix1 - ix0) * max(0.0, iy1 - iy0)
+        if i_area / b_area >= threshold:
+            return True
+    return False
+
+
+def extract_page_text(page, page_number, skip_rotated_pages=None, exclude_bboxes=None):
     """
     Extract horizontal text blocks in their original
     extraction order.
@@ -85,6 +104,8 @@ def extract_page_text(page, page_number, skip_rotated_pages=None):
     If skip_rotated_pages contains page_number, rotated text
     on that page is skipped (e.g., when a curated table has
     already been reconstructed separately for that paper).
+    Blocks overlapping `exclude_bboxes` (accepted table regions)
+    are skipped to avoid duplicate prose/table chunks.
     """
 
     page_data = page.get_text("dict")
@@ -94,6 +115,9 @@ def extract_page_text(page, page_number, skip_rotated_pages=None):
     for block in page_data["blocks"]:
 
         if block["type"] != 0:
+            continue
+
+        if exclude_bboxes and _bbox_overlaps_any(block.get("bbox"), exclude_bboxes):
             continue
 
         block_lines = []
@@ -324,7 +348,13 @@ def split_long_sentence(sentence, chunk_size, overlap):
 # 6. BUILD TEXT CHUNKS
 # ==================================================
 
-def build_text_chunks(doc, source_file, paper_id, skip_rotated_pages=None):
+def build_text_chunks(
+    doc,
+    source_file,
+    paper_id,
+    skip_rotated_pages=None,
+    table_bboxes_by_page=None,
+):
     """Build uniquely identified text chunks for a single PDF document."""
 
     text_chunks = []
@@ -338,6 +368,7 @@ def build_text_chunks(doc, source_file, paper_id, skip_rotated_pages=None):
             page,
             page_number,
             skip_rotated_pages=skip_rotated_pages,
+            exclude_bboxes=(table_bboxes_by_page or {}).get(page_number),
         )
 
         paragraphs = combine_blocks_into_paragraphs(
@@ -429,8 +460,12 @@ def is_real_data_table(cleaned_rows):
 
 
 def extract_auto_table_chunks(doc, source_file, paper_id):
-    """Automatically extract real structured data tables from a PDF using PyMuPDF."""
+    """
+    Automatically extract real structured data tables from a PDF using PyMuPDF.
+    Returns (table_chunks, table_bboxes_by_page).
+    """
     table_chunks = []
+    table_bboxes_by_page = {}
 
     for page_index in range(len(doc)):
         page_number = page_index + 1
@@ -456,6 +491,10 @@ def extract_auto_table_chunks(doc, source_file, paper_id):
             cleaned_rows = [row for row in cleaned_rows if any(row)]
             if not is_real_data_table(cleaned_rows):
                 continue
+
+            bbox = getattr(table, "bbox", None)
+            if bbox:
+                table_bboxes_by_page.setdefault(page_number, []).append(tuple(bbox))
 
             headers = cleaned_rows[0]
             for row_index, row in enumerate(cleaned_rows[1:], start=1):
@@ -498,7 +537,7 @@ def extract_auto_table_chunks(doc, source_file, paper_id):
                     "fields": fields,
                 })
 
-    return table_chunks
+    return table_chunks, table_bboxes_by_page
 
 
 # ==================================================
@@ -655,23 +694,25 @@ def process_all_papers(raw_dir=RAW_DIR):
         print(f"\nProcessing: {source_file} (paper_id={paper_id})")
         doc = pymupdf.open(pdf_path)
         try:
-            text_chunks = build_text_chunks(
-                doc,
-                source_file=source_file,
-                paper_id=paper_id,
-                skip_rotated_pages=skip_rotated_pages,
-            )
-
             if curated_tables:
                 table_chunks = curated_tables
+                table_bboxes_by_page = {}
                 table_mode = "curated"
             else:
-                table_chunks = extract_auto_table_chunks(
+                table_chunks, table_bboxes_by_page = extract_auto_table_chunks(
                     doc,
                     source_file=source_file,
                     paper_id=paper_id,
                 )
                 table_mode = "auto"
+
+            text_chunks = build_text_chunks(
+                doc,
+                source_file=source_file,
+                paper_id=paper_id,
+                skip_rotated_pages=skip_rotated_pages,
+                table_bboxes_by_page=table_bboxes_by_page,
+            )
         finally:
             doc.close()
 

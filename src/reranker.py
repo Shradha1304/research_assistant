@@ -9,7 +9,8 @@ METRIC_QUESTION_PATTERNS = re.compile(
     r"auc|auroc|roc|sensitivity|specificity|accuracy|precision|recall|f1|"
     r"confidence\s+intervals?|ci|differences?|p[\s-]*values?|odds\s+ratio|"
     r"hazard\s+ratio|how\s+many|number\s+of|counts?|percentages?|rates?|"
-    r"scores?|values?|metrics?|results?|performance|distribution"
+    r"scores?|values?|metrics?|results?|performance|distribution|"
+    r"margin|workload|outperform"
     r")\b",
     re.IGNORECASE,
 )
@@ -36,9 +37,14 @@ def load_reranker(model_name=RERANKER_MODEL_NAME, max_length=512):
         return CrossEncoder(model_name, max_length=max_length)
 
 
+def _strip_filenames(question: str) -> str:
+    """Remove PDF filenames so tokens like 'accuracy' in a filename don't steer metric scoring."""
+    return re.sub(r"\b[\w\-.]+\.pdf\b", " ", question or "", flags=re.IGNORECASE)
+
+
 def is_metric_question(question: str) -> bool:
     """Return True when the question asks for quantitative metrics or results."""
-    return bool(METRIC_QUESTION_PATTERNS.search(question or ""))
+    return bool(METRIC_QUESTION_PATTERNS.search(_strip_filenames(question)))
 
 
 def _term_near_number(content_lower: str, term_regex: str, window: int = 60) -> bool:
@@ -65,22 +71,50 @@ def compute_numerical_evidence_bonus(
     content_type: str = "text",
 ) -> float:
     """
-    Compute a bounded bonus prioritizing passages that contain actual
-    numerical results when the user asks a metric/quantitative question.
+    Compute a bounded, metric-specific bonus prioritizing passages containing
+    actual quantitative results matching the type of metric asked for.
     """
     if not is_metric_question(question) or not content:
         return 0.0
 
-    q_lower = question.lower()
+    q_lower = _strip_filenames(question).lower()
     cleaned = _strip_citations_and_ci_label(content)
     c_lower = cleaned.lower()
 
+    asks_decimal_metric = bool(re.search(
+        r"\b(?:auc|auroc|roc|confidence\s+intervals?|ci|sensitivity|specificity|"
+        r"accuracy|precision|recall|f1|p[\s-]*values?|odds\s+ratio|hazard\s+ratio|"
+        r"differences?)\b",
+        q_lower,
+    ))
+    asks_count_metric = bool(re.search(
+        r"\b(?:counts?|distribution|how\s+many|number\s+of|cohort|density)\b",
+        q_lower,
+    )) and not asks_decimal_metric
+
     decimals = set(re.findall(r"\b\d+\.\d+\b", cleaned))
     percentages = set(re.findall(r"\b\d+(?:\.\d+)?%", cleaned))
-    has_non_year_counts = any(
-        not (1900 <= int(m.group(1)) <= 2099)
-        for m in re.finditer(r"\b(\d{2,})\b", cleaned)
-    )
+    non_year_ints = [
+        m.group(1) for m in re.finditer(r"\b(\d{2,})\b", cleaned)
+        if not (1900 <= int(m.group(1)) <= 2099)
+    ]
+    has_non_year_counts = bool(non_year_ints)
+
+    # Penalize bare Figure captions with no decimal results on metric queries
+    if re.match(r"^\s*figure\s+\d+\b", c_lower) and not decimals:
+        return -1.5
+
+    # Count / distribution mode: prioritize structured integer tables, NOT decimal AUC prose
+    if asks_count_metric:
+        bonus = 0.0
+        if content_type == "table_row" and has_non_year_counts:
+            bonus += 3.8
+        elif has_non_year_counts and len(non_year_ints) >= 3:
+            bonus += 0.9
+        for term in ("matched control", "full control", "pathological", "density", "cohort"):
+            if term in q_lower and term in c_lower:
+                bonus += 0.8
+        return round(min(bonus, 5.5), 4)
 
     if not decimals and not percentages and not has_non_year_counts:
         return 0.0
@@ -118,9 +152,30 @@ def compute_numerical_evidence_bonus(
 
     # Slight bump for structured table rows containing numbers
     if content_type == "table_row" and (decimals or has_non_year_counts):
-        bonus += 0.5
+        bonus += 0.6
 
-    return round(min(bonus, 5.0), 4)
+    # Distinguish headline Results point estimates from range-only discussions
+    if re.search(r"\b(?:auc|auroc)\b", q_lower):
+        is_range_discussion = bool(re.search(
+            r"\bwide\s+range\b|\brang(?:e|ed|ing)\s+from\b|\bacross\s+datasets\b",
+            c_lower,
+        ))
+        has_headline_ci = bool(re.search(
+            r"\(\s*\d+\.\d+\s*,\s*(?:95%\s*ci|confidence\s+interval)",
+            content,
+            re.IGNORECASE,
+        )) or bool(re.search(
+            r"\b(?:overall\s+performance|results\b|in\s+conclusion)\b",
+            c_lower,
+        ))
+        if has_headline_ci and decimals:
+            bonus += 1.2
+        elif is_range_discussion and not has_headline_ci and not re.search(
+            r"\b(?:results|overall\s+performance|in\s+conclusion)\b", c_lower
+        ):
+            return -1.5
+
+    return round(max(-1.5, min(bonus, 5.5)), 4)
 
 
 def rerank_results(

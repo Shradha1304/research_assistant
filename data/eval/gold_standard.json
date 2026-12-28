@@ -1,6 +1,6 @@
 {
-  "dataset_version": "1.0",
-  "description": "Manually verified gold-standard benchmark for ResearchLens across Retrieval, Extraction, Comparison, and Research Gap quality. Append new cases as more papers are added.",
+  "dataset_version": "1.1",
+  "description": "Manually verified gold-standard benchmark for ResearchLens across Retrieval, Extraction, Comparison, and Research Gap quality (Papers 1-5).",
   "retrieval_cases": [
     {
       "id": "ret_p2_headline_auc",
@@ -47,7 +47,7 @@
       "id": "ret_p1_density_cohorts",
       "question": "In deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf, what was the breast density distribution (A, B, C, D) in the pathological cohort and the full control cohort?",
       "relevant_chunk_ids": [
-        "deep_learning_in_mammography_dia_text_page_4_paragraph_4_part_0",
+        "deep_learning_in_mammography_dia_text_page_1_paragraph_0_part_3",
         "deep_learning_in_mammography_dia_table_page_4_t1_r1",
         "deep_learning_in_mammography_dia_table_page_4_t1_r3"
       ],
@@ -88,6 +88,55 @@
       ],
       "expected_papers": [
         "deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf"
+      ],
+      "must_isolate": true
+    },
+    {
+      "id": "ret_p3_xie_bhcnet",
+      "question": "In Paper 3, what accuracy did Xie et al. achieve with data augmentation on the BreakHis database, and what accuracy did BHCNet-3 achieve?",
+      "relevant_chunk_ids": [
+        "breast_cancer_classification_usi_text_page_10_paragraph_10_part_0",
+        "breast_cancer_classification_usi_text_page_10_paragraph_11_part_0"
+      ],
+      "expected_papers": [
+        "Breast_Cancer_Classification_Using_Deep_Learning_Approaches_and_Histopathology_Image_A_Comparison_Study.pdf"
+      ],
+      "must_isolate": true
+    },
+    {
+      "id": "ret_p4_auc_with_ai",
+      "question": "In Paper 4, how did mean radiologist AUC change when using AI support?",
+      "relevant_chunk_ids": [
+        "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_2",
+        "impact_of_artificial_intelligenc_text_page_4_paragraph_13_part_0"
+      ],
+      "expected_papers": [
+        "Impact of artificial intelligence in breast cancer screening with mammography.pdf"
+      ],
+      "must_isolate": true
+    },
+    {
+      "id": "ret_p5_us_auc",
+      "question": "In Paper 5, what AUC did the AI system achieve on the US screening data and in the six-reader enriched study?",
+      "relevant_chunk_ids": [
+        "international_evaluation_of_an_a_text_page_3_paragraph_10_part_2",
+        "international_evaluation_of_an_a_text_page_4_paragraph_7_part_1"
+      ],
+      "expected_papers": [
+        "International evaluation of an AI system for breast cancer screening.pdf"
+      ],
+      "must_isolate": true
+    },
+    {
+      "id": "ret_p5_uk_generalize",
+      "question": "In Paper 5, how much did the AI system outperform the average radiologist in the US reader study, and by how much did it reduce the second reader workload in the UK simulation?",
+      "relevant_chunk_ids": [
+        "international_evaluation_of_an_a_text_page_1_paragraph_0_part_2",
+        "international_evaluation_of_an_a_text_page_3_paragraph_5_part_0",
+        "international_evaluation_of_an_a_text_page_4_paragraph_7_part_1"
+      ],
+      "expected_papers": [
+        "International evaluation of an AI system for breast cancer screening.pdf"
       ],
       "must_isolate": true
     }

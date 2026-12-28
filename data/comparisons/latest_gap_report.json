@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-28T16:59:43+00:00",
+  "generated_at": "2026-12-28T17:28:51+00:00",
   "papers_analyzed": [
     "Breast_Cancer_Classification_Using_Deep_Learning_Approaches_and_Histopathology_Image_A_Comparison_Study.pdf",
     "Impact of artificial intelligence in breast cancer screening with mammography.pdf",
@@ -25,22 +25,22 @@
         {
           "chunk_id": "deep_learning_in_mammography_dia_text_page_1_paragraph_0_part_0",
           "page": 1,
-          "quote": "In this retrospective, Health Insurance Portability and Accountability Act-compliant study, all patients undergoing mammography in 2012 at our institution were reviewed"
+          "quote": "The aim of this study was to evaluate the diagnostic accuracy of a multipurpose image analysis software based on deep learning with artificial neural networks for the detection of breast cancer in an independent, dual-center mammography data set."
         },
         {
-          "chunk_id": "international_evaluation_of_an_a_text_page_1_paragraph_0_part_1",
+          "chunk_id": "deep_learning_in_mammography_dia_text_page_1_paragraph_0_part_0",
           "page": 1,
-          "quote": "To assess its performance in the clinical setting, we curated a large representative dataset from the UK and a large enriched dataset from the USA."
+          "quote": "In this retrospective, Health Insurance Portability and Accountability Act-compliant study"
         },
         {
-          "chunk_id": "international_evaluation_of_an_a_text_page_5_paragraph_2_part_0",
-          "page": 5,
-          "quote": "Although the UK dataset mirrored the nationwide screening population in age and cancer prevalence (Extended Data Table 1a), the same cannot be said of the US dataset, which was drawn from a single screening centre and enriched for cancer cases."
+          "chunk_id": "deep_learning_in_mammography_dia_text_page_6_paragraph_0_part_1",
+          "page": 6,
+          "quote": "First, as a large university hospital in [the canton of Zurich] without a government-funded screening program, our patient population is different than in centers who perform mainly primary screening. A large quantity of patients are referrals as evident by the large number we had to exclude due to prior procedures or external mammograms. This in combination with the retrospective study design entails a high danger of selection bias."
         },
         {
-          "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_0",
-          "page": 1,
-          "quote": "Nine multi-reader, multi-case study datasets previously used for different research purposes in seven countries were collected."
+          "chunk_id": "deep_learning_in_mammography_dia_text_page_6_paragraph_0_part_0",
+          "page": 6,
+          "quote": "In its current form, the software still tends to be too sensitive eg, towards some dense glandular formations obvious to the human reader"
         }
       ],
       "supporting_gap_ids": [],
@@ -67,22 +67,22 @@
         {
           "chunk_id": "breast_cancer_classification_usi_text_page_1_paragraph_2_part_1",
           "page": 1,
-          "quote": "These models were examined for the binary, and eight classifications on BreakHis, a breast cancer histopathology image database. Furthermore, the BACH database was used to investigate these models for four classifications."
+          "quote": "These models were examined for the binary, and eight classifications on BreakHis, a breast cancer histopathology image database. Furthermore, the BACH database was used"
         },
         {
           "chunk_id": "breast_cancer_classification_usi_text_page_14_paragraph_3_part_0",
           "page": 14,
-          "quote": "In another study, ResNeXt-50 was examined by using the combination of BACH and BISQUE databases [33]."
+          "quote": "ResNeXt-50 was examined by using the combination of BACH and BISQUE databases"
         },
         {
-          "chunk_id": "breast_cancer_classification_usi_text_page_1_paragraph_2_part_0",
+          "chunk_id": "breast_cancer_classification_usi_text_page_1_paragraph_1_part_0",
           "page": 1,
-          "quote": "This paper has a two-fold purpose. The first aim is to investigate the various deep learning models in classifying breast cancer histopathology images."
+          "quote": "Breast Cancer Classification Using Deep Learning Approaches and Histopathology Image: A Comparison Study"
         },
         {
           "chunk_id": "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_1",
           "page": 1,
-          "quote": "A multi-reader, multi-case study with cross-over design, was performed, including 314 mammograms. Twelve radiologists interpreted the examinations"
+          "quote": "A multi-reader, multi-case study with cross-over design, was performed, including 314 mammograms."
         }
       ],
       "supporting_gap_ids": [],
@@ -98,7 +98,7 @@
       "category": "reporting_consistency",
       "level": "observed_gap",
       "title": "Reporting and design inconsistencies hinder direct synthesis",
-      "description": "Differences in study design, counted units, or evaluation conditions prevent direct comparison across the analyzed papers: sample_size (`not_directly_comparable`); AUC (`headline`: partially_comparable); AUC (`headline`: overlapping CIs); AUC_difference (`difference`: overlapping CIs).",
+      "description": "Differences in study design, counted units, or evaluation conditions prevent direct comparison across the analyzed papers: sample_size (`not_directly_comparable`); AUC (`comparator`: partially_comparable); AUC (`headline`: partially_comparable); AUC (`headline`: overlapping CIs); AUC_difference (`difference`: overlapping CIs).",
       "affected_papers": [
         "Breast_Cancer_Classification_Using_Deep_Learning_Approaches_and_Histopathology_Image_A_Comparison_Study.pdf",
         "deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf",
@@ -108,24 +108,24 @@
       ],
       "evidence": [
         {
-          "chunk_id": "breast_cancer_classification_usi_text_page_1_paragraph_2_part_0",
+          "chunk_id": "breast_cancer_classification_usi_text_page_1_paragraph_1_part_0",
           "page": 1,
-          "quote": "This paper has a two-fold purpose. The first aim is to investigate the various deep learning models in classifying breast cancer histopathology images."
+          "quote": "Breast Cancer Classification Using Deep Learning Approaches and Histopathology Image: A Comparison Study"
         },
         {
           "chunk_id": "deep_learning_in_mammography_dia_text_page_1_paragraph_0_part_0",
           "page": 1,
-          "quote": "all patients undergoing mammography in 2012 at our institution were reviewed (n = 3228)"
+          "quote": "all patients undergoing mammography in 2012 at our institution were reviewed (n = 3228)."
         },
         {
           "chunk_id": "deep_learning_in_mammography_dia_text_page_1_paragraph_0_part_0",
           "page": 1,
-          "quote": "In this retrospective, Health Insurance Portability and Accountability Act-compliant study, all patients undergoing mammography in 2012 at our institution were reviewed"
+          "quote": "The aim of this study was to evaluate the diagnostic accuracy of a multipurpose image analysis software based on deep learning with artificial neural networks for the detection of breast cancer in an independent, dual-center mammography data set."
         },
         {
-          "chunk_id": "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_1",
+          "chunk_id": "deep_learning_in_mammography_dia_text_page_1_paragraph_0_part_0",
           "page": 1,
-          "quote": "A multi-reader, multi-case study with cross-over design, was performed, including 314 mammograms."
+          "quote": "In this retrospective, Health Insurance Portability and Accountability Act-compliant study"
         }
       ],
       "supporting_gap_ids": [],
@@ -141,32 +141,33 @@
       "category": "metric_coverage",
       "level": "observed_gap",
       "title": "Mentioned metrics lack structured operating-point results",
-      "description": "Some metrics are listed as evaluation metrics in the analyzed profiles but lack structured headline numerical entries with operating points: deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf: sensitivity, deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf: specificity, International evaluation of an AI system for breast cancer screening.pdf: sensitivity, International evaluation of an AI system for breast cancer screening.pdf: specificity, standalone_ai_for_breast_cancer_detection_in_mamography.pdf: sensitivity, standalone_ai_for_breast_cancer_detection_in_mamography.pdf: specificity.",
+      "description": "Some metrics are listed as evaluation metrics in the analyzed profiles but lack structured headline numerical entries with operating points: deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf: sensitivity, deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf: specificity, Impact of artificial intelligence in breast cancer screening with mammography.pdf: sensitivity, Impact of artificial intelligence in breast cancer screening with mammography.pdf: specificity, International evaluation of an AI system for breast cancer screening.pdf: sensitivity, International evaluation of an AI system for breast cancer screening.pdf: specificity, standalone_ai_for_breast_cancer_detection_in_mamography.pdf: sensitivity, standalone_ai_for_breast_cancer_detection_in_mamography.pdf: specificity.",
       "affected_papers": [
+        "Impact of artificial intelligence in breast cancer screening with mammography.pdf",
         "International evaluation of an AI system for breast cancer screening.pdf",
         "deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf",
         "standalone_ai_for_breast_cancer_detection_in_mamography.pdf"
       ],
       "evidence": [
         {
+          "chunk_id": "deep_learning_in_mammography_dia_text_page_1_paragraph_0_part_3",
+          "page": 1,
+          "quote": "area under the receiver operating characteristic curve (AUC)"
+        },
+        {
           "chunk_id": "deep_learning_in_mammography_dia_text_page_3_paragraph_5_part_0",
           "page": 3,
-          "quote": "Diagnostic accuracy on the training data was AUC of 0.81 ... sensitivity/ specificity was 59.8/84.4%"
+          "quote": "sensitivity/ specificity was 59.8/84.4%"
         },
         {
-          "chunk_id": "international_evaluation_of_an_a_text_page_1_paragraph_0_part_1",
+          "chunk_id": "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_1",
           "page": 1,
-          "quote": "We show an absolute reduction of 5.7% and 1.2% (USA and UK) in false positives and 9.4% and 2.7% in false negatives."
+          "quote": "Cohen's kappa correlation coefficient evaluating the inter-observer agreement for BI-RADS category per breast, and the area under the receiver operating characteristic curve (AUC), were used as metrics and analyzed."
         },
         {
-          "chunk_id": "international_evaluation_of_an_a_text_page_1_paragraph_0_part_2",
-          "page": 1,
-          "quote": "the area under the receiver operating characteristic curve (AUC) (AUC-ROC) for the AI system was greater than the AUC-ROC for the average radiologist by an absolute margin of 11.5%."
-        },
-        {
-          "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_1",
-          "page": 1,
-          "quote": "The AI system had a 0.840 (95% confidence interval [CI] = 0.820 to 0.860) area under the ROC curve (AUC) and the average of the radiologists was 0.814"
+          "chunk_id": "impact_of_artificial_intelligenc_text_page_6_paragraph_0_part_0",
+          "page": 6,
+          "quote": "Table 5 Performances (AUC, sensitivity, specificity), and reading time per reader, NAR and AR"
         }
       ],
       "supporting_gap_ids": [],
@@ -190,6 +191,16 @@
       ],
       "evidence": [
         {
+          "chunk_id": "deep_learning_in_mammography_dia_text_page_6_paragraph_0_part_1",
+          "page": 6,
+          "quote": "First, as a large university hospital in [the canton of Zurich] without a government-funded screening program, our patient population is different than in centers who perform mainly primary screening. A large quantity of patients are referrals as evident by the large number we had to exclude due to prior procedures or external mammograms. This in combination with the retrospective study design entails a high danger of selection bias."
+        },
+        {
+          "chunk_id": "deep_learning_in_mammography_dia_text_page_6_paragraph_0_part_0",
+          "page": 6,
+          "quote": "In its current form, the software still tends to be too sensitive eg, towards some dense glandular formations obvious to the human reader"
+        },
+        {
           "chunk_id": "international_evaluation_of_an_a_text_page_5_paragraph_2_part_0",
           "page": 5,
           "quote": "Although the UK dataset mirrored the nationwide screening population in age and cancer prevalence (Extended Data Table 1a), the same cannot be said of the US dataset, which was drawn from a single screening centre and enriched for cancer cases."
@@ -198,11 +209,6 @@
           "chunk_id": "standalone_ai_for_breast_cancer__text_page_5_paragraph_2_part_0",
           "page": 5,
           "quote": "the main limitation of this study is that it was based on retrospective reader studies of enriched case sets. Therefore, the human performance was affected by a \"laboratory effect\""
-        },
-        {
-          "chunk_id": "standalone_ai_for_breast_cancer__text_page_5_paragraph_4_part_0",
-          "page": 5,
-          "quote": "Future work, not assessed in our study due to lack of information from the original studies, is to analyze the AI system performance per lesion type, tumor characteristics, or lesion location."
         }
       ],
       "supporting_gap_ids": [],
@@ -246,7 +252,7 @@
       "category": "evidence_quality",
       "level": "observed_gap",
       "title": "Unverified profile fields require manual verification",
-      "description": "8 automated verification flag(s) were raised across the extracted profiles (e.g., unit/entity conflict or quote mismatch): Breast_Cancer_Classification_Using_Deep_Learning_Approaches_and_Histopathology_Image_A_Comparison_Study.pdf: models: numeric token(s) ['2', '3'] not found in cited quote(s); Impact of artificial intelligence in breast cancer screening with mammography.pdf: dataset: numeric token(s) ['12'] not found in cited quote(s); Impact of artificial intelligence in breast cancer screening with mammography.pdf: models: numeric token(s) ['12'] not found in cited quote(s)",
+      "description": "3 automated verification flag(s) were raised across the extracted profiles (e.g., unit/entity conflict or quote mismatch): Breast_Cancer_Classification_Using_Deep_Learning_Approaches_and_Histopathology_Image_A_Comparison_Study.pdf: models: numeric token(s) ['3'] not found in cited quote(s); Impact of artificial intelligence in breast cancer screening with mammography.pdf: dataset: marked unclear (not counted as a reported fact); International evaluation of an AI system for breast cancer screening.pdf: sample_size: marked unclear (not counted as a reported fact)",
       "affected_papers": [
         "Breast_Cancer_Classification_Using_Deep_Learning_Approaches_and_Histopathology_Image_A_Comparison_Study.pdf",
         "deep-learning-in-mammography-diagnostic-accuracy-of-a.pdf",

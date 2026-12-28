@@ -61,7 +61,7 @@ def evaluate_retrieval(cases):
     bm25 = build_bm25_index(chunks)
     reranker = load_reranker()
 
-    recalls_5, recalls_10, precs_5, mrrs = [], [], [], []
+    recalls_5, recalls_10, precs_5, norm_precs_5, hits_5, mrrs = [], [], [], [], [], []
     iso_hits, iso_total = 0, 0
     details = []
 
@@ -99,6 +99,9 @@ def evaluate_retrieval(cases):
         r5 = len(relevant & set(ids_5)) / len(relevant) if relevant else 1.0
         r10 = len(relevant & set(ids_10)) / len(relevant) if relevant else 1.0
         p5 = len(relevant & set(ids_5)) / len(ids_5) if ids_5 else 0.0
+        max_possible_p5 = min(len(ids_5), len(relevant)) if ids_5 else 0
+        norm_p5 = (len(relevant & set(ids_5)) / max_possible_p5) if max_possible_p5 else 1.0
+        h5 = 1.0 if (relevant & set(ids_5)) else 0.0
 
         rr = 0.0
         for rank, cid in enumerate(ids_10, start=1):
@@ -109,6 +112,8 @@ def evaluate_retrieval(cases):
         recalls_5.append(r5)
         recalls_10.append(r10)
         precs_5.append(p5)
+        norm_precs_5.append(norm_p5)
+        hits_5.append(h5)
         mrrs.append(rr)
 
         got_papers_5 = {r.get("metadata", {}).get("source_file", "Unknown") for r in top_5}
@@ -125,6 +130,8 @@ def evaluate_retrieval(cases):
             "recall@5": round(r5, 3),
             "recall@10": round(r10, 3),
             "precision@5": round(p5, 3),
+            "norm_precision@5": round(norm_p5, 3),
+            "hit@5": round(h5, 3),
             "mrr": round(rr, 3),
             "source_ok": iso_ok,
         })
@@ -135,6 +142,8 @@ def evaluate_retrieval(cases):
         "recall_at_5": round(sum(recalls_5) / n, 3),
         "recall_at_10": round(sum(recalls_10) / n, 3),
         "precision_at_5": round(sum(precs_5) / n, 3),
+        "normalized_precision_at_5": round(sum(norm_precs_5) / n, 3),
+        "hit_at_5": round(sum(hits_5) / n, 3),
         "mrr": round(sum(mrrs) / n, 3),
         "source_isolation_accuracy": round(iso_hits / iso_total, 3) if iso_total else 1.0,
         "details": details,
@@ -407,8 +416,9 @@ def main():
     print("RESEARCHLENS 4-DIMENSION EVALUATION SCORECARD")
     print("=" * 68)
     print("\nA. Retrieval Quality")
-    print(f"   Recall@5: {ret['recall_at_5']:.3f} | Recall@10: {ret['recall_at_10']:.3f} | Precision@5: {ret['precision_at_5']:.3f}")
-    print(f"   MRR:      {ret['mrr']:.3f} | Source Isolation Acc: {ret['source_isolation_accuracy']:.3f}")
+    print(f"   Recall@5: {ret['recall_at_5']:.3f} | Recall@10: {ret['recall_at_10']:.3f} | Hit@5: {ret['hit_at_5']:.3f}")
+    print(f"   Prec@5:   {ret['precision_at_5']:.3f} | NormP@5:   {ret['normalized_precision_at_5']:.3f} | MRR:   {ret['mrr']:.3f}")
+    print(f"   Source Isolation Acc: {ret['source_isolation_accuracy']:.3f}")
 
     print("\nB. Extraction Quality")
     print(f"   Field Precision: {ext['field_precision']:.3f} | Field Recall: {ext['field_recall']:.3f}")

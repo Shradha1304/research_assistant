@@ -38,7 +38,7 @@
     ]
   },
   "study_type": {
-    "value": "Retrospective multi-reader, multi-case study",
+    "value": "Multi-reader, multi-case retrospective study",
     "status": "reported",
     "evidence_strength": "interpretive",
     "evidence": [
@@ -55,7 +55,7 @@
     ]
   },
   "dataset": {
-    "value": "Nine multi-reader, multi-case datasets from seven countries, systems from four vendors",
+    "value": "Nine multi-reader, multi-case study datasets from seven countries using exams from four different vendors",
     "status": "reported",
     "evidence_strength": "moderate",
     "evidence": [
@@ -67,7 +67,7 @@
     ]
   },
   "sample_size": {
-    "value": "2,652 examinations",
+    "value": "2652 exams",
     "status": "reported",
     "evidence_strength": "strong",
     "evidence": [
@@ -79,31 +79,26 @@
     ]
   },
   "models": {
-    "value": "AI system based on deep learning algorithms, 101 radiologists",
+    "value": "AI system based on deep learning algorithms",
     "status": "reported",
-    "evidence_strength": "interpretive",
+    "evidence_strength": "moderate",
     "evidence": [
-      {
-        "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_0",
-        "page": 1,
-        "quote": "interpretations by 101 radiologists (28 296 independent interpretations). An AI system analyzed these exams"
-      },
       {
         "chunk_id": "standalone_ai_for_breast_cancer__text_page_6_paragraph_4_part_0",
         "page": 6,
-        "quote": "The tested AI system based on deep learning algorithms has similar performance as an average radiologist for detecting breast cancer in mammography."
+        "quote": "In conclusion, the tested AI system based on deep learning algorithms has similar performance as an average radiologist for detecting breast cancer in mammography."
       }
     ]
   },
   "evaluation_metrics": {
-    "value": "Area under the ROC curve (AUC), sensitivity, specificity",
+    "value": "AUC, sensitivity, specificity",
     "status": "reported",
     "evidence_strength": "interpretive",
     "evidence": [
       {
         "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_1",
         "page": 1,
-        "quote": "The AI system had a 0.840 (95% confidence interval [CI] = 0.820 to 0.860) area under the ROC curve (AUC) and the average of the radiologists was 0.814"
+        "quote": "The AI system had a 0.840 (95% confidence interval [CI] = 0.820 to 0.860) area under the ROC curve (AUC)"
       },
       {
         "chunk_id": "standalone_ai_for_breast_cancer__text_page_4_paragraph_9_part_0",
@@ -117,6 +112,7 @@
       "metric_name": "AUC",
       "role": "headline",
       "subject": "AI system",
+      "cohort": null,
       "value": "0.840",
       "ci": "95% CI = 0.820 to 0.860",
       "evidence_strength": "strong",
@@ -131,7 +127,8 @@
     {
       "metric_name": "AUC",
       "role": "comparator",
-      "subject": "average of 101 radiologists",
+      "subject": "101 radiologists",
+      "cohort": null,
       "value": "0.814",
       "ci": "95% CI = 0.787 to 0.841",
       "evidence_strength": "strong",
@@ -146,7 +143,8 @@
     {
       "metric_name": "AUC difference",
       "role": "difference",
-      "subject": "AI system vs average of 101 radiologists",
+      "subject": "AI system vs 101 radiologists",
+      "cohort": null,
       "value": "0.026",
       "ci": "95% CI = 0.003 to 0.055",
       "evidence_strength": "strong",
@@ -154,15 +152,15 @@
         {
           "chunk_id": "standalone_ai_for_breast_cancer__text_page_4_paragraph_6_part_0",
           "page": 4,
-          "quote": "The AUC difference was 0.026 (95% CI = 0.003 to 0.055), slightly higher for the AI system at the range of low and mid-specificity."
+          "quote": "The AUC difference was 0.026 (95% CI = 0.003 to 0.055)"
         }
       ]
     }
   ],
   "key_finding": {
-    "value": "The evaluated stand-alone AI system achieved a breast cancer detection accuracy (AUC 0.840) statistically noninferior to the average of 101 radiologists (AUC 0.814) in a retrospective setting.",
+    "value": "The stand-alone performance of the evaluated AI system was statistically noninferior to that of the average of 101 radiologists in detecting breast cancer in digital mammography.",
     "status": "reported",
-    "evidence_strength": "unverified",
+    "evidence_strength": "interpretive",
     "evidence": [
       {
         "chunk_id": "standalone_ai_for_breast_cancer__text_page_1_paragraph_1_part_1",
@@ -172,7 +170,7 @@
     ]
   },
   "limitations": {
-    "value": "Retrospective study based on reader studies of cancer-enriched case sets leading to a 'laboratory effect', lack of prospective screening data evaluation, and lack of analysis per lesion type or tumor characteristics from original studies.",
+    "value": "The study was based on retrospective reader studies of enriched case sets, introducing a laboratory effect, and lacked prospective screening data or detailed lesion-level characteristics from the original studies.",
     "status": "reported",
     "evidence_strength": "interpretive",
     "evidence": [
@@ -184,25 +182,23 @@
       {
         "chunk_id": "standalone_ai_for_breast_cancer__text_page_5_paragraph_4_part_0",
         "page": 5,
-        "quote": "Future work, not assessed in our study due to lack of information from the original studies, is to analyze the AI system performance per lesion type, tumor characteristics, or lesion location."
+        "quote": "a limitation is that we cannot know exactly how representative of an actual screening population our dataset is in terms of tumor size and types, because these characteristics were not reported in the original study publications."
       }
     ]
   },
-  "schema_version": "1.1-lean",
+  "schema_version": "1.2-lean",
   "extraction_model": "gemini-3.5-flash-lite",
-  "extracted_at": "2026-12-27T23:55:26+00:00",
+  "extracted_at": "2026-12-28T17:28:22+00:00",
   "field_coverage": 1.0,
   "evidence_coverage": 1.0,
-  "extraction_accuracy": 0.92,
+  "extraction_accuracy": 1.0,
   "missing_fields": [],
   "unclear_fields": [],
   "strength_counts": {
     "strong": 6,
-    "moderate": 2,
+    "moderate": 3,
     "interpretive": 4,
-    "unverified": 1
+    "unverified": 0
   },
-  "review_flags": [
-    "key_finding: numeric token(s) ['0.840', '0.814'] not found in cited quote(s)"
-  ]
+  "review_flags": []
 }

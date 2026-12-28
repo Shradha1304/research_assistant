@@ -26,7 +26,7 @@
     ]
   },
   "research_domain": {
-    "value": "Breast cancer screening with mammography and AI",
+    "value": "Breast cancer screening with mammography",
     "status": "reported",
     "evidence_strength": "moderate",
     "evidence": [
@@ -50,14 +50,14 @@
     ]
   },
   "dataset": {
-    "value": "314 mammograms interpreted by 12 radiologists",
-    "status": "reported",
+    "value": "Screening mammograms from Valenciennes Hospital Center",
+    "status": "unclear",
     "evidence_strength": "unverified",
     "evidence": [
       {
         "chunk_id": "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_1",
         "page": 1,
-        "quote": "A multi-reader, multi-case study with cross-over design, was performed, including 314 mammograms. Twelve radiologists interpreted the examinations"
+        "quote": "A multi-reader, multi-case study with cross-over design, was performed, including 314 mammograms."
       }
     ]
   },
@@ -74,26 +74,31 @@
     ]
   },
   "models": {
-    "value": "AI support tool and 12 radiologists",
+    "value": "AI-supported radiologists vs non-assisted radiologists",
     "status": "reported",
-    "evidence_strength": "unverified",
+    "evidence_strength": "moderate",
     "evidence": [
       {
-        "chunk_id": "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_1",
-        "page": 1,
-        "quote": "Twelve radiologists interpreted the examinations in two sessions delayed by a 4 weeks wash-out period with and without AI support."
+        "chunk_id": "impact_of_artificial_intelligenc_text_page_3_paragraph_7_part_0",
+        "page": 3,
+        "quote": "During each session half of the dataset has been read with the AI support [Assisted Radiologist (AR)) and the other half without (Non-Assisted Radiologist (NAR)]."
       }
     ]
   },
   "evaluation_metrics": {
-    "value": "Cohen's kappa correlation coefficient, area under the receiver operating characteristic curve (AUC), reading time",
+    "value": "AUC, quadratic kappa coefficient, sensitivity, specificity, reading time",
     "status": "reported",
-    "evidence_strength": "moderate",
+    "evidence_strength": "interpretive",
     "evidence": [
       {
         "chunk_id": "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_1",
         "page": 1,
         "quote": "Cohen's kappa correlation coefficient evaluating the inter-observer agreement for BI-RADS category per breast, and the area under the receiver operating characteristic curve (AUC), were used as metrics and analyzed."
+      },
+      {
+        "chunk_id": "impact_of_artificial_intelligenc_text_page_6_paragraph_0_part_0",
+        "page": 6,
+        "quote": "Table 5 Performances (AUC, sensitivity, specificity), and reading time per reader, NAR and AR"
       }
     ]
   },
@@ -101,33 +106,50 @@
     {
       "metric_name": "AUC",
       "role": "headline",
-      "subject": "Radiologists with AI vs without AI",
-      "value": "0.77 vs 0.74",
+      "subject": "Radiologists with AI",
+      "cohort": "overall",
+      "value": "0.773",
       "ci": null,
       "evidence_strength": "strong",
       "evidence": [
         {
-          "chunk_id": "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_2",
-          "page": 1,
-          "quote": "AUC was significantly improved when using AI (0.74 vs 0.77, p = 0.004)."
+          "chunk_id": "impact_of_artificial_intelligenc_text_page_4_paragraph_13_part_0",
+          "page": 4,
+          "quote": "On average, radiologists significantly increased their performance in terms of detection with the help of AI, with mean AUC increasing from 0.739 to 0.773 (difference of 0.034; p = 0.004)"
+        }
+      ]
+    },
+    {
+      "metric_name": "AUC",
+      "role": "comparator",
+      "subject": "Radiologists without AI",
+      "cohort": "overall",
+      "value": "0.739",
+      "ci": null,
+      "evidence_strength": "strong",
+      "evidence": [
+        {
+          "chunk_id": "impact_of_artificial_intelligenc_text_page_4_paragraph_13_part_0",
+          "page": 4,
+          "quote": "On average, radiologists significantly increased their performance in terms of detection with the help of AI, with mean AUC increasing from 0.739 to 0.773 (difference of 0.034; p = 0.004)"
         }
       ]
     }
   ],
   "key_finding": {
-    "value": "Radiologists using AI were able to better assign mammograms to the correct BI-RADS category and improve AUC without significantly increasing interpretation time.",
+    "value": "Radiologists using AI significantly improved their diagnostic AUC and BI-RADS classification agreement without significantly affecting interpretation time.",
     "status": "reported",
     "evidence_strength": "interpretive",
     "evidence": [
       {
         "chunk_id": "impact_of_artificial_intelligenc_text_page_1_paragraph_0_part_2",
         "page": 1,
-        "quote": "When using AI, radiologists were able to better assign mammograms with the correct BI-RADS category without slowing down the interpretation time."
+        "quote": "AUC was significantly improved when using AI (0.74 vs 0.77, p = 0.004). Reading time was not significantly affected for all readers (106 s without AI and vs 102 s with AI; p = 0.754)."
       }
     ]
   },
   "limitations": {
-    "value": "Reference BI-RADS was based on a single expert radiologist, most examinations lacked prior mammograms, readers used the AI tool for the first time, and the AI tool does not integrate prior mammograms, tomosynthesis, or other clinical information.",
+    "value": "Reference BI-RADS was based on a single expert radiologist, most exams lacked prior mammograms, and readers used the AI tool for the first time.",
     "status": "reported",
     "evidence_strength": "interpretive",
     "evidence": [
@@ -138,22 +160,23 @@
       }
     ]
   },
-  "schema_version": "1.1-lean",
+  "schema_version": "1.2-lean",
   "extraction_model": "gemini-3.5-flash-lite",
-  "extracted_at": "2026-12-28T16:49:11+00:00",
-  "field_coverage": 1.0,
+  "extracted_at": "2026-12-28T17:27:34+00:00",
+  "field_coverage": 0.9,
   "evidence_coverage": 1.0,
-  "extraction_accuracy": 0.82,
+  "extraction_accuracy": 1.0,
   "missing_fields": [],
-  "unclear_fields": [],
+  "unclear_fields": [
+    "dataset"
+  ],
   "strength_counts": {
-    "strong": 4,
+    "strong": 5,
     "moderate": 3,
-    "interpretive": 2,
-    "unverified": 2
+    "interpretive": 3,
+    "unverified": 0
   },
   "review_flags": [
-    "dataset: numeric token(s) ['12'] not found in cited quote(s)",
-    "models: numeric token(s) ['12'] not found in cited quote(s)"
+    "dataset: marked unclear (not counted as a reported fact)"
   ]
 }
