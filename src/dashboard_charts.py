@@ -77,7 +77,8 @@ def _parse_ci_bounds(ci_text):
 
 def _style_chart(chart: alt.Chart) -> alt.Chart:
     return (
-        chart.configure_view(strokeWidth=0, fill="transparent")
+        chart.properties(autosize=alt.AutoSizeParams(type="fit", contains="padding"))
+        .configure_view(strokeWidth=0, fill="transparent")
         .configure_axis(
             labelColor="#334155",
             titleColor="#0F172A",
@@ -100,6 +101,369 @@ def _style_chart(chart: alt.Chart) -> alt.Chart:
             anchor="start",
         )
     )
+
+
+def _classify_who(subject: str, role: str) -> str:
+    """Map metric subject/role into a plain-English group for easy visual reading."""
+    s = (subject or "").lower()
+    r = (role or "").lower()
+    if "with ai" in s or "assisted" in s or "ai-assisted" in s or "ai +" in s:
+        return "AI + Radiologists"
+    if r == "comparator" or any(k in s for k in ("radiologist", "human", "reader", "doctor")):
+        return "Radiologists Alone"
+    return "AI Alone"
+
+
+def _short_cohort_label(cohort: str) -> str:
+    if not cohort:
+        return ""
+    low = cohort.lower()
+    if low in ("overall", "none"):
+        return ""
+    if "uk" in low and "screen" in low:
+        return "UK screening"
+    if "us" in low and "screen" in low:
+        return "US screening"
+    if "us" in low and "dataset" in low:
+        return "US reader study"
+    if "bcdr" in low or "external" in low:
+        return "External test (BCDR)"
+    if "realistic" in low or "screening" in low:
+        return "Screening cohort"
+    if "symmetric" in low:
+        return "Symmetric cohort"
+    return cohort if len(cohort) <= 22 else cohort[:21].rstrip() + "…"
+
+
+def make_head_to_head_chart(profiles, paper_aliases=None):
+    """
+    Paired dumbbell chart showing ONLY within-study head-to-head comparisons
+    where the SAME paper tested both AI (or AI-assisted doctors) and human
+    doctors alone on the same cases.
+    Returns (chart, summary_lines).
+    """
+    pairs = []
+    for p in profiles:
+        alias = (paper_aliases or {}).get(p.source_file, _short_label(p.source_file, None, 14))
+        yr = f" ({p.year.value})" if p.year.value else ""
+        # Group AUC headline/comparator entries by normalized cohort key
+        by_cohort = {}
+        for m in p.headline_results:
+            if "auc" not in (m.metric_name or "").lower():
+                continue
+            role = (m.role or "").lower()
+            if role not in ("headline", "comparator"):
+                continue
+            try:
+                val = float(str(m.value).strip().rstrip("%"))
+            except ValueError:
+                continue
+            if not (0.45 <= val <= 1.0):
+                continue
+            ckey = (m.cohort or "overall").strip().lower()
+            if ckey in ("none", ""):
+                ckey = "overall"
+            by_cohort.setdefault(ckey, []).append((m, val))
+
+        for ckey, items in by_cohort.items():
+            ai_items = [(m, v) for m, v in items if _classify_who(m.subject, m.role) != "Radiologists Alone"]
+            doc_items = [(m, v) for m, v in items if _classify_who(m.subject, m.role) == "Radiologists Alone"]
+            if not ai_items or not doc_items:
+                continue
+            ai_m, ai_val = ai_items[0]
+            doc_m, doc_val = doc_items[0]
+            ai_who = _classify_who(ai_m.subject, ai_m.role)
+            cohort_txt = _short_cohort_label(ai_m.cohort or doc_m.cohort)
+            row_label = f"{alias}{yr} · {cohort_txt}" if cohort_txt else f"{alias}{yr}"
+            diff = ai_val - doc_val
+            sign = "+" if diff >= 0 else ""
+            pairs.append({
+                "Study": row_label,
+                "Human": doc_val,
+                "AI": ai_val,
+                "Diff": diff,
+                "Diff Label": f"{sign}{diff:.3f}",
+                "AI Type": ai_who,
+                "Human Subject": doc_m.subject,
+                "AI Subject": ai_m.subject,
+                "Human CI": doc_m.ci or "Not reported",
+                "AI CI": ai_m.ci or "Not reported",
+            })
+
+    if not pairs:
+        return None, []
+
+    df_pairs = pd.DataFrame(pairs)
+    order = df_pairs.sort_values("Diff", ascending=False)["Study"].tolist()
+    lo = max(0.50, min(df_pairs["Human"].min(), df_pairs["AI"].min()) - 0.05)
+    hi = min(1.00, max(df_pairs["Human"].max(), df_pairs["AI"].max()) + 0.08)
+
+    # Melt into dot rows for crisp legend + hover tooltips
+    dot_rows = []
+    for row in pairs:
+        dot_rows.append({
+            "Study": row["Study"],
+            "Group": "Radiologists Alone",
+            "AUC": row["Human"],
+            "Label": f"{row['Human']:.3f}",
+            "Detail": row["Human Subject"],
+            "CI": row["Human CI"],
+        })
+        dot_rows.append({
+            "Study": row["Study"],
+            "Group": row["AI Type"],
+            "AUC": row["AI"],
+            "Label": f"{row['AI']:.3f}",
+            "Detail": row["AI Subject"],
+            "CI": row["AI CI"],
+        })
+    df_dots = pd.DataFrame(dot_rows)
+
+    connectors = (
+        alt.Chart(df_pairs)
+        .mark_rule(strokeWidth=5, color="#CBD5E1", strokeCap="round")
+        .encode(
+            y=alt.Y("Study:N", sort=order, title=None, axis=alt.Axis(labelLimit=240)),
+            x=alt.X("Human:Q", scale=alt.Scale(domain=[lo, hi]), title="AUC Score (same cases tested by both)"),
+            x2="AI:Q",
+            tooltip=["Study:N", "Human:Q", "AI:Q", "Diff Label:N"],
+        )
+    )
+
+    present_groups = [g for g in ["Radiologists Alone", "AI + Radiologists", "AI Alone"] if g in df_dots["Group"].values]
+    color_map = {"Radiologists Alone": "#F59E0B", "AI + Radiologists": "#0D9488", "AI Alone": "#4F46E5"}
+
+    dots = (
+        alt.Chart(df_dots)
+        .mark_circle(size=280, opacity=1.0, stroke="#FFFFFF", strokeWidth=2)
+        .encode(
+            y=alt.Y("Study:N", sort=order),
+            x=alt.X("AUC:Q", scale=alt.Scale(domain=[lo, hi])),
+            color=alt.Color(
+                "Group:N",
+                sort=present_groups,
+                scale=alt.Scale(domain=present_groups, range=[color_map[g] for g in present_groups]),
+                title="Who Was Tested",
+            ),
+            tooltip=["Study:N", "Group:N", "Detail:N", "Label:N", "CI:N"],
+        )
+    )
+
+    doc_labels = (
+        alt.Chart(df_pairs)
+        .mark_text(align="right", dx=-12, fontSize=12, fontWeight="bold", color="#B45309")
+        .encode(
+            y=alt.Y("Study:N", sort=order),
+            x=alt.X("Human:Q", scale=alt.Scale(domain=[lo, hi])),
+            text=alt.Text("Human:Q", format=".3f"),
+        )
+    )
+    ai_labels = (
+        alt.Chart(df_pairs)
+        .mark_text(align="left", dx=12, fontSize=12, fontWeight="bold", color="#312E81")
+        .encode(
+            y=alt.Y("Study:N", sort=order),
+            x=alt.X("AI:Q", scale=alt.Scale(domain=[lo, hi])),
+            text=alt.Text("AI:Q", format=".3f"),
+        )
+    )
+    diff_badges = (
+        alt.Chart(df_pairs)
+        .mark_text(dy=-16, fontSize=11, fontWeight="bold", color="#059669")
+        .encode(
+            y=alt.Y("Study:N", sort=order),
+            x=alt.X("mid:Q", scale=alt.Scale(domain=[lo, hi])),
+            text="Diff Label:N",
+        )
+        .transform_calculate(mid="(datum.Human + datum.AI) / 2")
+    )
+
+    chart = (connectors + dots + doc_labels + ai_labels + diff_badges).properties(
+        title=alt.TitleParams(
+            text="Did AI Beat or Help Doctors? (Same-Study Head-to-Head)",
+            subtitle="Orange = doctors alone · Indigo/Teal = AI or AI-assisted doctors · Green label = AUC gain on identical cases",
+            subtitleColor="#64748B",
+            subtitleFontSize=12,
+        ),
+        height=max(210, len(pairs) * 68 + 65),
+    )
+
+    summaries = [
+        f"<strong>{p['Study']}</strong>: {p['AI Type']} scored <strong>{p['AI']:.3f}</strong> vs. doctors <strong>{p['Human']:.3f}</strong> (<strong>{p['Diff Label']}</strong>)"
+        for p in sorted(pairs, key=lambda x: x["Diff"], reverse=True)
+    ]
+    return _style_chart(chart), summaries
+
+
+def make_simple_auc_bars(profiles, paper_aliases=None):
+    """
+    Stand-alone test AUC bar chart with honest 0-to-1 baseline (bars NEVER clip!).
+    Color-coded by evaluation context so users see internal vs external vs reader sets.
+    """
+    rows = []
+    for p in profiles:
+        alias = (paper_aliases or {}).get(p.source_file, _short_label(p.source_file, None, 14))
+        yr = f" ({p.year.value})" if p.year.value else ""
+        for m in p.headline_results:
+            if "auc" not in (m.metric_name or "").lower():
+                continue
+            role = (m.role or "").lower()
+            if role in ("training", "difference", "range", "comparator"):
+                continue
+            if _classify_who(m.subject, m.role) == "Radiologists Alone":
+                continue
+            try:
+                val = float(str(m.value).strip().rstrip("%"))
+            except ValueError:
+                continue
+            if not (0.45 <= val <= 1.0):
+                continue
+
+            cohort_txt = _short_cohort_label(m.cohort)
+            if role == "external_test":
+                ctx = "External test set"
+            elif _classify_who(m.subject, m.role) == "AI + Radiologists":
+                ctx = "AI-assisted doctors"
+            elif "reader" in (m.cohort or "").lower() or "us dataset" in (m.cohort or "").lower():
+                ctx = "Enriched reader study"
+            else:
+                ctx = "Stand-alone AI (screening/eval)"
+            row_lbl = f"{alias}{yr} · {cohort_txt}" if cohort_txt else f"{alias}{yr}"
+
+            rows.append({
+                "Row": row_lbl,
+                "Context": ctx,
+                "AUC": val,
+                "Value Label": f"{val:.3f}",
+                "Subject": m.subject,
+                "CI": m.ci or "Not reported",
+                "Paper": p.source_file,
+            })
+
+    if not rows:
+        return None
+
+    df = pd.DataFrame(rows)
+    row_order = df.sort_values("AUC", ascending=False)["Row"].tolist()
+    ctx_domain = [
+        "Stand-alone AI (screening/eval)",
+        "External test set",
+        "AI-assisted doctors",
+        "Enriched reader study",
+    ]
+    ctx_colors = ["#4F46E5", "#0D9488", "#0EA5E9", "#7C3AED"]
+    present_ctx = [c for c in ctx_domain if c in df["Context"].values]
+    present_colors = [ctx_colors[ctx_domain.index(c)] for c in present_ctx]
+
+    bars = (
+        alt.Chart(df)
+        .mark_bar(cornerRadiusEnd=6, height=26)
+        .encode(
+            y=alt.Y("Row:N", sort=row_order, title=None, axis=alt.Axis(labelLimit=240)),
+            x=alt.X(
+                "AUC:Q",
+                scale=alt.Scale(domain=[0, 1.08]),
+                title="Test AUC Score (0 = worst, 0.5 = random guess, 1.0 = perfect)",
+            ),
+            color=alt.Color(
+                "Context:N",
+                sort=present_ctx,
+                scale=alt.Scale(domain=present_ctx, range=present_colors),
+                title="Test Type",
+            ),
+            tooltip=["Row:N", "Context:N", "Subject:N", "Value Label:N", "CI:N"],
+        )
+    )
+    text = (
+        alt.Chart(df)
+        .mark_text(align="left", dx=8, fontSize=12, fontWeight="bold", color="#0F172A")
+        .encode(
+            y=alt.Y("Row:N", sort=row_order),
+            x=alt.X("AUC:Q", scale=alt.Scale(domain=[0, 1.08])),
+            text="Value Label:N",
+        )
+    )
+    height = max(230, len(df) * 42 + 65)
+    chart = (bars + text).properties(
+        title=alt.TitleParams(
+            text="How Well Did AI Score on Each Test Cohort?",
+            subtitle="Bars start honestly at 0.0 · Lower score in an enriched set ≠ weaker model (it just means harder cases!)",
+            subtitleColor="#64748B",
+            subtitleFontSize=12,
+        ),
+        height=height,
+    )
+    return _style_chart(chart)
+
+
+def make_clean_sample_size_bars(sample_sizes, profiles_by_file=None, paper_aliases=None):
+    """Clean horizontal bar chart with exact formatted count + unit beside each bar."""
+    rows = []
+    for ss in sample_sizes:
+        if ss.numeric_value is None:
+            continue
+        entity = (ss.counted_entity or "units").lower()
+        alias = (paper_aliases or {}).get(ss.source_file, _short_label(ss.source_file, None, 14))
+        prof = (profiles_by_file or {}).get(ss.source_file)
+        yr = f" ({prof.year.value})" if prof and prof.year.value else ""
+        display_label = ss.raw_value.strip() if ss.raw_value else f"{int(ss.numeric_value):,} {entity}"
+        rows.append({
+            "Paper": f"{alias}{yr}",
+            "Count": int(ss.numeric_value),
+            "Entity": entity.capitalize(),
+            "Label": display_label,
+            "File": ss.source_file,
+        })
+
+    if not rows:
+        return None
+
+    df = pd.DataFrame(rows)
+    entities = sorted(df["Entity"].unique())
+    color_lookup = {
+        "Patients": "#4F46E5",
+        "Examinations": "#0D9488",
+        "Mammograms": "#F59E0B",
+        "Images": "#7C3AED",
+    }
+    x_max = int(df["Count"].max() * 1.38)
+
+    bars = (
+        alt.Chart(df)
+        .mark_bar(cornerRadiusEnd=6, height=30)
+        .encode(
+            y=alt.Y("Paper:N", sort="-x", title=None),
+            x=alt.X("Count:Q", scale=alt.Scale(domain=[0, x_max]), title="Reported Count"),
+            color=alt.Color(
+                "Entity:N",
+                scale=alt.Scale(
+                    domain=entities,
+                    range=[color_lookup.get(e, "#64748B") for e in entities],
+                ),
+                title="Unit Counted",
+            ),
+            tooltip=["File:N", "Label:N", "Entity:N"],
+        )
+    )
+    text = (
+        alt.Chart(df)
+        .mark_text(align="left", dx=8, fontSize=12, fontWeight="bold", color="#0F172A")
+        .encode(
+            y=alt.Y("Paper:N", sort="-x"),
+            x=alt.X("Count:Q", scale=alt.Scale(domain=[0, x_max])),
+            text="Label:N",
+        )
+    )
+    chart = (bars + text).properties(
+        title=alt.TitleParams(
+            text="Study Sizes — Watch the Units!",
+            subtitle="Patients ≠ examinations ≠ mammograms",
+            subtitleColor="#64748B",
+            subtitleFontSize=12,
+        ),
+        height=max(210, len(df) * 52 + 60),
+    )
+    return _style_chart(chart)
 
 
 def make_auc_comparison_chart(profiles, paper_aliases=None):

@@ -44,14 +44,16 @@ if str(SRC_DIR) not in sys.path:
 from dashboard_charts import (  # noqa: E402
     make_auc_comparison_chart,
     make_chunk_length_histogram,
+    make_clean_sample_size_bars,
     make_comparability_donut,
     make_corpus_composition_chart,
     make_eval_dimensions_chart,
     make_eval_query_chart,
     make_evidence_strength_chart,
     make_gap_breakdown_chart,
+    make_head_to_head_chart,
     make_profile_quality_chart,
-    make_sample_size_chart,
+    make_simple_auc_bars,
 )
 
 MODEL_OPTIONS = [
@@ -1097,187 +1099,398 @@ with tab_compare:
     if not profiles:
         st.info("No paper profiles extracted yet. Click **Extract missing** above (or upload a PDF to auto-extract).")
     else:
+        def _short_title(text, limit=58):
+            if not text:
+                return "Untitled paper"
+            text = " ".join(text.split())
+            return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+        def _primary_result_text(prof):
+            """Return one crisp headline result label for a paper card."""
+            headline_aucs = []
+            for m in prof.headline_results:
+                if "auc" in (m.metric_name or "").lower() and (m.role or "").lower() == "headline":
+                    try:
+                        val = float(str(m.value).strip().rstrip("%"))
+                        headline_aucs.append((val, m))
+                    except ValueError:
+                        pass
+            if headline_aucs:
+                headline_aucs.sort(key=lambda pair: pair[0], reverse=True)
+                best_val, best_m = headline_aucs[0]
+                tag = ""
+                if best_m.cohort and "uk" in best_m.cohort.lower():
+                    tag = " (UK)"
+                elif best_m.cohort and "us" in best_m.cohort.lower():
+                    tag = " (US)"
+                elif "with ai" in (best_m.subject or "").lower():
+                    tag = " (w/ AI)"
+                return f"AUC {best_val:.3f}{tag}"
+            for m in prof.headline_results:
+                if (m.role or "").lower() == "headline":
+                    return f"{m.metric_name} {m.value}"
+            return "Not reported"
+
+        def _paper_col_label(prof):
+            alias = paper_aliases.get(prof.source_file, prof.source_file[:12])
+            yr = f" ({prof.year.value})" if prof.year.value else ""
+            return f"{alias}{yr}"
+
         selected_comp_files = st.multiselect(
-            "Papers included in dashboard comparison",
+            "Choose papers to compare",
             options=[p.source_file for p in profiles],
             default=[p.source_file for p in profiles],
-            format_func=lambda f: f"{paper_aliases.get(f, '')} · {f}" if paper_aliases.get(f) else f,
+            format_func=lambda f: (
+                f"{paper_aliases.get(f, '')} ({profile_map[f].year.value or '?'}) · "
+                f"{_short_title(profile_map[f].title.value or f, 44)}"
+                if f in profile_map
+                else f
+            ),
         )
         active_profiles = [p for p in profiles if p.source_file in selected_comp_files]
 
         if not active_profiles:
             st.warning("Select at least one paper above to display the comparative dashboard.")
         else:
+            active_profiles.sort(
+                key=lambda p: (
+                    int(paper_aliases[p.source_file].split()[-1])
+                    if paper_aliases.get(p.source_file, "").startswith("Paper ")
+                    and paper_aliases[p.source_file].split()[-1].isdigit()
+                    else 999
+                )
+            )
+            active_profile_map = {p.source_file: p for p in active_profiles}
             active_report = (
                 models["compare_papers"](active_profiles)
                 if len(active_profiles) >= 2
                 else None
             )
 
-            # Row 1: Hero Forest Plot (AUC + 95% CIs)
-            auc_chart = make_auc_comparison_chart(active_profiles, paper_aliases)
-            if auc_chart is not None:
-                with st.container(border=True):
-                    st.altair_chart(auc_chart, width="stretch", theme=None)
-
-            # Row 2: Sample Size by Counted Entity + Comparability Donut
-            if active_report is not None:
-                ch1, ch2 = st.columns([3, 2])
-                with ch1:
-                    ss_chart = make_sample_size_chart(active_report.sample_sizes, paper_aliases)
-                    if ss_chart is not None:
-                        with st.container(border=True):
-                            st.altair_chart(ss_chart, width="stretch", theme=None)
-                with ch2:
-                    donut = make_comparability_donut(active_report)
-                    if donut is not None:
-                        with st.container(border=True):
-                            st.altair_chart(donut, width="stretch", theme=None)
-
-            # Row 3: Profile Quality + Evidence Strength
-            qch1, qch2 = st.columns(2)
-            with qch1:
-                qual_chart = make_profile_quality_chart(active_profiles, paper_aliases)
-                if qual_chart is not None:
-                    with st.container(border=True):
-                        st.altair_chart(qual_chart, width="stretch", theme=None)
-            with qch2:
-                str_chart = make_evidence_strength_chart(active_profiles, paper_aliases)
-                if str_chart is not None:
-                    with st.container(border=True):
-                        st.altair_chart(str_chart, width="stretch", theme=None)
-
-            # Structured Side-by-Side Table
-            st.markdown('<div class="rl-section-title">📋 Structured Comparison Table</div>', unsafe_allow_html=True)
-            comp_df = models["profiles_to_dataframe"](active_profiles)
-            st.dataframe(comp_df, hide_index=True, width="stretch")
-
-            st.download_button(
-                "⬇️ Download Comparison CSV",
-                data=comp_df.to_csv(index=False).encode("utf-8"),
-                file_name="paper_comparison.csv",
-                mime="text/csv",
-            )
-
-            # Formal Comparability Assessment
-            if active_report is not None:
-                st.divider()
-                st.markdown('<div class="rl-section-title">⚖️ Formal Comparability Assessment</div>', unsafe_allow_html=True)
-                st.caption(
-                    "Rule-based comparability check — never compares values solely because both papers report the same field."
-                )
-                dfs = models["comparison_report_to_dataframes"](active_report)
-
-                st.markdown("**Sample Size & Study Characteristics**")
-                st.dataframe(dfs["study_df"], hide_index=True, width="stretch")
-
-                if not dfs["metrics_df"].empty:
-                    st.markdown("**Normalized Quantitative Metrics**")
-                    st.dataframe(dfs["metrics_df"], hide_index=True, width="stretch")
-
-                st.markdown("**Comparability Decisions**")
-                for mc in active_report.metric_comparisons:
-                    badge_html = render_badge(mc.comparability)
-                    delta_html = (
-                        f' <span style="color:#475569;">— {html.escape(mc.delta_note)}</span>'
-                        if mc.delta_note
-                        else ""
+            # -------- 1. AT-A-GLANCE PAPER CARDS --------
+            st.markdown('<div class="rl-section-title">1. Papers at a Glance</div>', unsafe_allow_html=True)
+            card_colors = ["#4F46E5", "#0EA5E9", "#0D9488", "#7C3AED", "#F59E0B", "#EC4899"]
+            for start in range(0, len(active_profiles), 3):
+                row_profs = active_profiles[start : start + 3]
+                cols = st.columns(len(row_profs))
+                for col, prof in zip(cols, row_profs):
+                    c_idx = active_profiles.index(prof)
+                    accent = card_colors[c_idx % len(card_colors)]
+                    col_lbl = _paper_col_label(prof)
+                    s_size = prof.sample_size.value if prof.sample_size.value else "Not specified"
+                    main_res = _primary_result_text(prof)
+                    domain_short = _short_title(prof.research_domain.value or "", 46)
+                    flag_cnt = len(prof.review_flags)
+                    qa_badge = (
+                        render_badge("strong", f"✓ Verified ({int(prof.extraction_accuracy * 100)}%)")
+                        if flag_cnt == 0
+                        else render_badge("interpretive", f"⚠ {flag_cnt} item to check")
                     )
-                    reasons_html = (
-                        '<div style="font-size:0.80rem;color:#64748B;margin-top:4px;">'
-                        + "<br>".join(html.escape(r) for r in mc.reasons)
-                        + "</div>"
-                        if mc.reasons
-                        else ""
-                    )
-                    st.markdown(
-                        f'<div class="rl-card">'
-                        f'<strong>{html.escape(mc.metric_name)}</strong> '
-                        f'<code style="font-size:0.78rem;">role={html.escape(mc.role_scope)}</code> &nbsp; '
-                        f'{badge_html}{delta_html}{reasons_html}'
+                    col.markdown(
+                        f'<div style="background:#FFFFFF;border:1px solid #E2E8F0;'
+                        f'border-top:5px solid {accent};border-radius:14px;padding:14px 16px;'
+                        f'box-shadow:0 2px 10px rgba(15,23,42,0.04);min-height:178px;margin-bottom:10px;">'
+                        f'<div style="font-size:0.78rem;font-weight:800;color:{accent};'
+                        f'text-transform:uppercase;letter-spacing:0.04em;">{html.escape(col_lbl)}</div>'
+                        f'<div style="font-size:0.93rem;font-weight:700;color:#0F172A;margin:4px 0 6px 0;line-height:1.3;">'
+                        f'{html.escape(_short_title(prof.title.value or prof.source_file, 64))}</div>'
+                        f'<div style="font-size:1.25rem;font-weight:800;color:#0F172A;margin:4px 0;">'
+                        f'{html.escape(main_res)}</div>'
+                        f'<div style="font-size:0.80rem;color:#475569;margin-bottom:6px;">'
+                        f'<strong>Size:</strong> {html.escape(s_size)}<br>'
+                        f'<strong>Focus:</strong> {html.escape(domain_short)}</div>'
+                        f'{qa_badge}'
                         f'</div>',
                         unsafe_allow_html=True,
                     )
 
-                if active_report.within_paper_notes:
-                    with st.expander(f"Within-Paper Metric Distinctions ({len(active_report.within_paper_notes)})", expanded=False):
+            # -------- 2. PLAIN-ENGLISH KEY TAKEAWAYS --------
+            takeaways = []
+            best_ai_pair = None
+            non_auc_papers = []
+            for p in active_profiles:
+                p_lbl = _paper_col_label(p)
+                has_auc = False
+                for m in p.headline_results:
+                    if "auc" in (m.metric_name or "").lower() and (m.role or "").lower() == "headline":
+                        has_auc = True
+                        try:
+                            val = float(str(m.value).strip().rstrip("%"))
+                            if best_ai_pair is None or val > best_ai_pair[0]:
+                                best_ai_pair = (val, p_lbl, m.cohort or "")
+                        except ValueError:
+                            pass
+                if not has_auc and p.headline_results:
+                    non_auc_papers.append(f"{p_lbl} ({p.headline_results[0].metric_name})")
+
+            if best_ai_pair:
+                val, p_lbl, coh = best_ai_pair
+                coh_txt = f" on {coh}" if coh and coh.lower() != "overall" else ""
+                takeaways.append(f"<li><strong>Highest reported test AUC:</strong> {html.escape(p_lbl)} achieved <strong>{val:.3f}</strong>{html.escape(coh_txt)}.</li>")
+
+            ai_vs_doc_notes = []
+            for p in active_profiles:
+                p_lbl = _paper_col_label(p)
+                for m in p.headline_results:
+                    if (m.role or "").lower() == "difference":
+                        ai_vs_doc_notes.append(f"{p_lbl}: <strong>{html.escape(m.value)}</strong> ({html.escape(m.subject)})")
+            if ai_vs_doc_notes:
+                takeaways.append(f"<li><strong>AI vs. radiologists gap:</strong> {' · '.join(ai_vs_doc_notes)}.</li>")
+
+            if active_report is not None:
+                entities = sorted({(s.counted_entity or "").lower() for s in active_report.sample_sizes if s.counted_entity})
+                cautions = []
+                if len(entities) > 1:
+                    cautions.append(f"sample sizes use different units ({', '.join(entities)})")
+                if non_auc_papers:
+                    cautions.append(f"{', '.join(non_auc_papers)} report a different metric instead of AUC")
+                if cautions:
+                    takeaways.append(
+                        f"<li><strong>Before comparing directly:</strong> {' and '.join(cautions)}.</li>"
+                    )
+
+            if takeaways:
+                st.markdown(
+                    '<div style="background:#EEF2FF;border:1px solid #C7D2FE;border-left:5px solid #4F46E5;'
+                    'border-radius:12px;padding:12px 18px;margin:6px 0 14px 0;color:#1E293B;font-size:0.89rem;">'
+                    '<strong style="color:#3730A3;">💡 Quick Summary</strong>'
+                    '<ul style="margin:6px 0 0 18px;padding:0;line-height:1.55;">'
+                    + "".join(takeaways)
+                    + '</ul></div>',
+                    unsafe_allow_html=True,
+                )
+
+            # -------- 3. CRYSTAL-CLEAR QUESTION-DRIVEN VISUALS --------
+            st.markdown('<div class="rl-section-title">2. Visual Comparison</div>', unsafe_allow_html=True)
+
+            # Visual A: Paired Head-to-Head (SAME cases!)
+            h2h_chart, h2h_summaries = make_head_to_head_chart(active_profiles, paper_aliases)
+            if h2h_chart is not None:
+                with st.container(border=True):
+                    st.altair_chart(h2h_chart, width="stretch", theme=None)
+                    st.markdown(
+                        '<div style="background:#ECFDF5;border:1px solid #A7F3D0;border-left:4px solid #10B981;'
+                        'border-radius:10px;padding:10px 14px;font-size:0.86rem;color:#065F46;margin-top:6px;">'
+                        '<strong>What to infer:</strong> Every study that tested AI and doctors on the <em>same</em> cases '
+                        'found AI either outperformed doctors alone or improved them — '
+                        + " · ".join(h2h_summaries)
+                        + '.</div>',
+                        unsafe_allow_html=True,
+                    )
+
+            # Visual B: Stand-Alone AI Test AUC across cohorts (honest 0..1 baseline!)
+            simple_auc = make_simple_auc_bars(active_profiles, paper_aliases)
+            if simple_auc is not None:
+                ai_vals = []
+                for p in active_profiles:
+                    for m in p.headline_results:
+                        if (
+                            "auc" in (m.metric_name or "").lower()
+                            and (m.role or "").lower() not in ("training", "difference", "range", "comparator")
+                            and "without ai" not in (m.subject or "").lower()
+                            and "mean human" not in (m.subject or "").lower()
+                            and "101 radiologists" not in (m.subject or "").lower()
+                        ):
+                            try:
+                                v = float(str(m.value).strip().rstrip("%"))
+                                if 0.45 <= v <= 1.0:
+                                    ai_vals.append(v)
+                            except ValueError:
+                                pass
+                range_txt = (
+                    f"<strong>{min(ai_vals):.3f} to {max(ai_vals):.3f}</strong>"
+                    if len(ai_vals) >= 2
+                    else (f"<strong>{ai_vals[0]:.3f}</strong>" if ai_vals else "reported values")
+                )
+                with st.container(border=True):
+                    st.altair_chart(simple_auc, width="stretch", theme=None)
+                    st.markdown(
+                        '<div style="background:#EEF2FF;border:1px solid #C7D2FE;border-left:4px solid #4F46E5;'
+                        'border-radius:10px;padding:10px 14px;font-size:0.86rem;color:#312E81;margin-top:6px;">'
+                        f'<strong>What to infer:</strong> Across the selected cohorts, test AUC ranges from {range_txt}. '
+                        'Do <strong>not</strong> assume the tallest bar is automatically the strongest AI model — '
+                        'harder or biopsy-enriched test sets naturally give lower raw AUCs for both AI and doctors.'
+                        '</div>',
+                        unsafe_allow_html=True,
+                    )
+
+            # Visual C: Study Sizes with unit warning
+            if active_report is not None:
+                clean_ss = make_clean_sample_size_bars(
+                    active_report.sample_sizes, active_profile_map, paper_aliases
+                )
+                if clean_ss is not None:
+                    with st.container(border=True):
+                        st.altair_chart(clean_ss, width="stretch", theme=None)
+                        st.markdown(
+                            '<div style="background:#FFFBEB;border:1px solid #FDE68A;border-left:4px solid #F59E0B;'
+                            'border-radius:10px;padding:10px 14px;font-size:0.86rem;color:#92400E;margin-top:6px;">'
+                            '<strong>What to infer:</strong> These studies count <strong>different things</strong> '
+                            '(patients vs. exams vs. mammograms). One patient can have multiple exams, so you '
+                            '<strong>cannot</strong> add these numbers together or rank dataset size blindly.'
+                            '</div>',
+                            unsafe_allow_html=True,
+                        )
+
+            # -------- 4. CLEAN SIDE-BY-SIDE TABLE (NO JARGON, NO FILENAMES) --------
+            st.markdown('<div class="rl-section-title">3. Side-by-Side Summary Table</div>', unsafe_allow_html=True)
+            st.caption("Plain-English summary — expand **Full Evidence-Traceable Paper Profiles** below for exact page numbers and verbatim quotes.")
+
+            def _compat_text(key):
+                return {
+                    "directly_comparable": "🟢 Yes",
+                    "partially_comparable": "🟡 Partly",
+                    "not_directly_comparable": "🔴 No (different setup/units)",
+                    "insufficient_evidence": "⚪ Unclear",
+                }.get(key, "—")
+
+            row_defs = [
+                ("What It Studied", lambda p: p.research_domain.value or "Not reported", "research_domain"),
+                ("Study Design", lambda p: p.study_type.value or "Not reported", "study_type"),
+                ("Dataset Used", lambda p: p.dataset.value or "Unclear", "dataset"),
+                ("Sample Size", lambda p: p.sample_size.value or "Not specified", "sample_size"),
+                ("Models Compared", lambda p: p.models.value or "Not reported", "models"),
+                ("Main Result", lambda p: _primary_result_text(p), "headline"),
+                ("Key Takeaway", lambda p: p.key_finding.value or "Not reported", "key_finding"),
+                ("Main Limitation", lambda p: p.limitations.value or "Not reported", "limitations"),
+            ]
+
+            compat_lookup = {}
+            if active_report is not None:
+                compat_lookup["sample_size"] = active_report.sample_size_comparison.comparability
+                for row in active_report.study_characteristics:
+                    compat_lookup[row.field_name] = row.comparability
+                auc_mcs = [mc for mc in active_report.metric_comparisons if "auc" in mc.metric_name.lower()]
+                if auc_mcs:
+                    compat_lookup["headline"] = auc_mcs[0].comparability
+
+            clean_rows = []
+            for label, getter, field_key in row_defs:
+                r = {"Question": label}
+                for prof in active_profiles:
+                    r[_paper_col_label(prof)] = getter(prof)
+                if active_report is not None:
+                    r["Directly Comparable?"] = (
+                        _compat_text(compat_lookup[field_key])
+                        if field_key in compat_lookup
+                        else "—"
+                    )
+                clean_rows.append(r)
+
+            clean_df = pd.DataFrame(clean_rows)
+            st.dataframe(clean_df, hide_index=True, width="stretch")
+
+            # -------- 5. COLLAPSED DEEP-DIVE SECTIONS --------
+            st.markdown('<div class="rl-section-title">4. Deep Dive (Optional)</div>', unsafe_allow_html=True)
+
+            if active_report is not None:
+                with st.expander("⚙️ Advanced Comparability Rules, Metrics Table & Downloads", expanded=False):
+                    dfs = models["comparison_report_to_dataframes"](active_report)
+                    st.markdown("**All Extracted Quantitative Metrics**")
+                    if not dfs["metrics_df"].empty:
+                        st.dataframe(dfs["metrics_df"], hide_index=True, width="stretch")
+
+                    st.markdown("**Rule-Based Comparability Decisions**")
+                    for mc in active_report.metric_comparisons:
+                        badge_html = render_badge(mc.comparability)
+                        delta_html = (
+                            f' <span style="color:#475569;">— {html.escape(mc.delta_note)}</span>'
+                            if mc.delta_note
+                            else ""
+                        )
+                        reasons_html = (
+                            '<div style="font-size:0.80rem;color:#64748B;margin-top:4px;">'
+                            + "<br>".join(html.escape(r) for r in mc.reasons)
+                            + "</div>"
+                            if mc.reasons
+                            else ""
+                        )
+                        st.markdown(
+                            f'<div class="rl-card">'
+                            f'<strong>{html.escape(mc.metric_name)}</strong> '
+                            f'<code style="font-size:0.78rem;">role={html.escape(mc.role_scope)}</code> &nbsp; '
+                            f'{badge_html}{delta_html}{reasons_html}'
+                            f'</div>',
+                            unsafe_allow_html=True,
+                        )
+
+                    if active_report.within_paper_notes:
+                        st.markdown("**Within-Paper Metric Distinctions**")
                         for wp in active_report.within_paper_notes:
                             if wp.classification == "potential_conflict":
                                 st.warning(f"**{wp.source_file}** (`{wp.metric_name}`): {wp.note}")
                             else:
                                 st.info(f"**{wp.source_file}** (`{wp.metric_name}`): {wp.note}")
 
-                if active_report.review_flags:
-                    with st.expander(f"Comparison Review Flags ({len(active_report.review_flags)})", expanded=False):
-                        for fl in active_report.review_flags:
-                            st.warning(fl)
+                    dl1, dl2, dl3 = st.columns(3)
+                    with dl1:
+                        st.download_button(
+                            "⬇️ Summary Table CSV",
+                            data=clean_df.to_csv(index=False).encode("utf-8"),
+                            file_name="paper_comparison.csv",
+                            mime="text/csv",
+                        )
+                    with dl2:
+                        st.download_button(
+                            "⬇️ Full Report Markdown",
+                            data=models["format_report_markdown"](active_report).encode("utf-8"),
+                            file_name="comparison_report.md",
+                            mime="text/markdown",
+                        )
+                    with dl3:
+                        st.download_button(
+                            "⬇️ Full Report JSON",
+                            data=active_report.model_dump_json(indent=2).encode("utf-8"),
+                            file_name="comparison_report.json",
+                            mime="application/json",
+                        )
 
-                dl_md, dl_json = st.columns(2)
-                with dl_md:
-                    st.download_button(
-                        "⬇️ Download Comparison Markdown",
-                        data=models["format_report_markdown"](active_report).encode("utf-8"),
-                        file_name="comparison_report.md",
-                        mime="text/markdown",
-                    )
-                with dl_json:
-                    st.download_button(
-                        "⬇️ Download Comparison JSON",
-                        data=active_report.model_dump_json(indent=2).encode("utf-8"),
-                        file_name="comparison_report.json",
-                        mime="application/json",
-                    )
+            with st.expander("📊 Technical Charts (Forest Plot, Coverage & Evidence Strength)", expanded=False):
+                forest = make_auc_comparison_chart(active_profiles, paper_aliases)
+                if forest is not None:
+                    st.altair_chart(forest, width="stretch", theme=None)
+                tc1, tc2 = st.columns(2)
+                with tc1:
+                    qual_chart = make_profile_quality_chart(active_profiles, paper_aliases)
+                    if qual_chart is not None:
+                        st.altair_chart(qual_chart, width="stretch", theme=None)
+                with tc2:
+                    str_chart = make_evidence_strength_chart(active_profiles, paper_aliases)
+                    if str_chart is not None:
+                        st.altair_chart(str_chart, width="stretch", theme=None)
+                if active_report is not None:
+                    donut = make_comparability_donut(active_report)
+                    if donut is not None:
+                        st.altair_chart(donut, width="stretch", theme=None)
 
-            # Individual Profiles
-            st.divider()
-            st.markdown('<div class="rl-section-title">🧾 Individual Paper Profiles (Evidence-Traceable)</div>', unsafe_allow_html=True)
-            field_labels = {
-                "title": "Title",
-                "year": "Year",
-                "research_domain": "Research domain",
-                "study_type": "Study type",
-                "dataset": "Dataset",
-                "sample_size": "Sample size",
-                "models": "Models",
-                "evaluation_metrics": "Evaluation metrics",
-                "key_finding": "Key finding",
-                "limitations": "Limitations",
-            }
-            for prof in active_profiles:
-                alias = paper_aliases.get(prof.source_file, "")
-                header = (
-                    f"{alias + ' · ' if alias else ''}{prof.source_file} · "
-                    f"Field {int(prof.field_coverage * 100)}% · "
-                    f"Evidence {int(prof.evidence_coverage * 100)}% · "
-                    f"Quote Acc {int(prof.extraction_accuracy * 100)}% · "
-                    f"{len(prof.review_flags)} flags"
-                )
-                with st.expander(header, expanded=False):
-                    st.caption(
-                        f"Schema `{prof.schema_version}` · Model `{prof.extraction_model}` · "
-                        f"Extracted `{prof.extracted_at}`"
-                    )
-                    q1, q2, q3 = st.columns(3)
-                    q1.markdown(render_kpi_card("Field Coverage", f"{int(prof.field_coverage * 100)}%", "", "#4F46E5"), unsafe_allow_html=True)
-                    q2.markdown(render_kpi_card("Evidence Coverage", f"{int(prof.evidence_coverage * 100)}%", "", "#0EA5E9"), unsafe_allow_html=True)
-                    q3.markdown(render_kpi_card("Quote Accuracy", f"{int(prof.extraction_accuracy * 100)}%", "", "#10B981"), unsafe_allow_html=True)
-
-                    sc = prof.strength_counts or {}
+            # Individual Profiles inside one clean collapsed expander
+            with st.expander(f"🧾 Full Evidence-Traceable Paper Profiles ({len(active_profiles)})", expanded=False):
+                field_labels = {
+                    "title": "Title",
+                    "year": "Year",
+                    "research_domain": "Research domain",
+                    "study_type": "Study type",
+                    "dataset": "Dataset",
+                    "sample_size": "Sample size",
+                    "models": "Models",
+                    "evaluation_metrics": "Evaluation metrics",
+                    "key_finding": "Key finding",
+                    "limitations": "Limitations",
+                }
+                for prof in active_profiles:
+                    col_lbl = _paper_col_label(prof)
                     st.markdown(
-                        "Evidence strength: "
-                        + render_badge("strong", f"strong {sc.get('strong', 0)}")
-                        + render_badge("moderate", f"moderate {sc.get('moderate', 0)}")
-                        + render_badge("interpretive", f"interpretive {sc.get('interpretive', 0)}")
-                        + render_badge("unverified", f"unverified {sc.get('unverified', 0)}"),
-                        unsafe_allow_html=True,
+                        f"#### {col_lbl} — {_short_title(prof.title.value or prof.source_file, 72)}"
                     )
-                    if prof.unclear_fields:
-                        st.info(f"Unclear fields (not counted as reported): {', '.join(prof.unclear_fields)}")
-                    if prof.missing_fields:
-                        st.caption(f"Explicitly not reported: {', '.join(prof.missing_fields)}")
+                    st.caption(
+                        f"File: `{prof.source_file}` · Schema `{prof.schema_version}` · "
+                        f"Field {int(prof.field_coverage * 100)}% · "
+                        f"Evidence {int(prof.evidence_coverage * 100)}% · "
+                        f"Quote Acc {int(prof.extraction_accuracy * 100)}% · "
+                        f"{len(prof.review_flags)} flags"
+                    )
                     if prof.review_flags:
                         st.warning("Review flags:\n- " + "\n- ".join(prof.review_flags))
-
                     for fname in models["core_profile_fields"]:
                         field = getattr(prof, fname)
                         label = field_labels.get(fname, fname)
@@ -1292,13 +1505,9 @@ with tab_compare:
                             unsafe_allow_html=True,
                         )
                         if field.evidence:
-                            with st.expander(f"Evidence for {label} ({len(field.evidence)})", expanded=False):
-                                for ev in field.evidence:
-                                    st.caption(f"`{ev.chunk_id}` · Page {ev.page}")
-                                    st.code(ev.quote, language=None)
-
+                            for ev in field.evidence:
+                                st.caption(f"↳ `{ev.chunk_id}` · p. {ev.page}: \"{ev.quote}\"")
                     if prof.headline_results:
-                        st.markdown("**Extracted Quantitative Results**")
                         m_df = pd.DataFrame([
                             {
                                 "Metric": m.metric_name,
@@ -1313,9 +1522,8 @@ with tab_compare:
                             for m in prof.headline_results
                         ])
                         st.dataframe(m_df, hide_index=True, width="stretch")
-
                     if st.button(
-                        f"🔄 Re-extract {prof.source_file}",
+                        f"🔄 Re-extract {col_lbl}",
                         key=f"reextract_{prof.paper_id}",
                         disabled=models["gemini_client"] is None,
                     ):
@@ -1331,6 +1539,7 @@ with tab_compare:
                                 model_name=selected_model,
                             )
                         st.rerun()
+                    st.divider()
 
 
 # -------- TAB 3: RESEARCH GAPS & QA --------

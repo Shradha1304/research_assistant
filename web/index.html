@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResearchLens — Research Notebook</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="desk-shell">
+    <!-- Quiet Left Index Rail -->
+    <aside class="index-rail">
+      <div class="rail-brand">
+        <div class="rail-mark">ResearchLens</div>
+        <div class="rail-edition">Archival Reading Desk</div>
+      </div>
+
+      <section class="rail-block">
+        <div class="rail-label">
+          <span>Index</span>
+          <span class="mono-num" id="paperCountPill">0</span>
+        </div>
+        <div id="paperList" class="rail-papers">
+          <div class="rail-empty">Loading index…</div>
+        </div>
+      </section>
+
+      <section class="rail-block">
+        <div class="rail-label">Attach manuscript</div>
+        <label class="attach-box" id="dropzone" for="pdfInput">
+          <span class="attach-title">+ Add PDF file(s)</span>
+          <span class="attach-sub">Drop here or browse disk</span>
+          <input id="pdfInput" type="file" accept=".pdf" multiple hidden />
+        </label>
+        <div id="selectedFilesList" class="rail-files"></div>
+        <div class="attach-actions">
+          <select id="ingestMode" class="rail-select">
+            <option value="append">Append to corpus</option>
+            <option value="replace">Replace corpus</option>
+          </select>
+          <button id="uploadBtn" class="btn-ink" disabled>Index PDF</button>
+        </div>
+        <div id="uploadStatus" class="rail-status hidden"></div>
+      </section>
+
+      <section class="rail-block rail-footer">
+        <details class="rail-settings">
+          <summary>Parameters</summary>
+          <div class="rail-settings-body">
+            <label class="param-row">
+              <span>Scope</span>
+              <select id="queryScope" class="rail-select"><option value="All papers">All papers</option></select>
+            </label>
+            <label class="param-row">
+              <span>Model</span>
+              <select id="modelSelect" class="rail-select"></select>
+            </label>
+            <label class="param-row">
+              <span>Reasoning</span>
+              <select id="thinkingSelect" class="rail-select">
+                <option value="low">low</option>
+                <option value="medium">medium</option>
+                <option value="high">high</option>
+                <option value="none">none</option>
+              </select>
+            </label>
+            <div class="two-col">
+              <label class="param-row">
+                <span>Candidates</span>
+                <input id="rerankCandidates" type="number" min="4" max="20" value="12" class="rail-input" />
+              </label>
+              <label class="param-row">
+                <span>Top-K</span>
+                <input id="finalTopK" type="number" min="2" max="10" value="6" class="rail-input" />
+              </label>
+            </div>
+            <label class="param-row">
+              <span>Max tokens</span>
+              <input id="maxTokens" type="number" min="128" max="1024" step="64" value="768" class="rail-input" />
+            </label>
+          </div>
+        </details>
+        <div class="rail-links">
+          <button id="clearChatBtn" class="text-btn">Clear notes</button>
+          <span class="dot-sep">·</span>
+          <button id="clearCacheBtn" class="text-btn">Reset cache (<span id="cacheCountInline">0</span>)</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Main Archival Sheet -->
+    <main class="desk-main">
+      <!-- Quiet Single-Line Running Header -->
+      <header class="running-head">
+        <nav class="nav-tabs" role="tablist">
+          <button class="nav-tab active" data-tab="chat">Notebook</button>
+          <button class="nav-tab" data-tab="compare">Comparison</button>
+          <button class="nav-tab" data-tab="gaps">Gaps</button>
+          <button class="nav-tab" data-tab="eval">Evaluation</button>
+          <button class="nav-tab" data-tab="explorer">Corpus</button>
+        </nav>
+        <div class="running-meta" id="runningMeta">Preparing index…</div>
+      </header>
+
+      <div id="loadingBanner" class="loading-line">
+        <span class="pulse-dot"></span>
+        <span>Opening corpus and loading local retrieval models…</span>
+      </div>
+
+      <!-- TAB 1: NOTEBOOK (ASK QUESTIONS) -->
+      <section class="tab-panel active" id="tab-chat">
+        <div class="notebook-column">
+          <div id="scopeBanner" class="scope-note hidden"></div>
+
+          <div id="chatMessages" class="notebook-entries"></div>
+
+          <form id="chatForm" class="compose-line">
+            <span class="compose-prompt" aria-hidden="true">Q.</span>
+            <input
+              id="chatInput"
+              type="text"
+              placeholder="Write a question against the indexed papers…"
+              autocomplete="off"
+            />
+            <button type="submit" id="sendBtn" class="btn-ink">Ask</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 2: COMPARISON SHEET -->
+      <section class="tab-panel" id="tab-compare">
+        <div class="sheet-toolbar">
+          <div class="toolbar-group">
+            <span class="micro-label">Included:</span>
+            <div id="compareChips" class="chip-strip"></div>
+          </div>
+          <div class="toolbar-group">
+            <button id="extractMissingBtn" class="btn-outline">Extract missing</button>
+            <button id="reextractAllBtn" class="btn-outline">Re-extract all</button>
+          </div>
+        </div>
+        <div id="compareContent">
+          <div class="quiet-empty">Loading comparison sheet…</div>
+        </div>
+      </section>
+
+      <!-- TAB 3: GAPS -->
+      <section class="tab-panel" id="tab-gaps">
+        <div id="gapsContent">
+          <div class="quiet-empty">Loading gap notes…</div>
+        </div>
+      </section>
+
+      <!-- TAB 4: EVALUATION -->
+      <section class="tab-panel" id="tab-eval">
+        <div id="evalContent">
+          <div class="quiet-empty">Loading evaluation ledger…</div>
+        </div>
+      </section>
+
+      <!-- TAB 5: CORPUS -->
+      <section class="tab-panel" id="tab-explorer">
+        <div id="explorerCharts" class="explorer-top"></div>
+        <div class="sheet-toolbar">
+          <div class="toolbar-group" style="flex:1;">
+            <select id="expPaper" class="inline-select"><option value="All papers">All papers</option></select>
+            <select id="expType" class="inline-select">
+              <option value="All">Text &amp; tables</option>
+              <option value="text">Prose only</option>
+              <option value="table_row">Table rows only</option>
+            </select>
+            <input id="expSearch" type="text" class="inline-input" placeholder="Filter passages…" />
+          </div>
+          <span id="expCount" class="mono-meta"></span>
+        </div>
+        <div id="explorerTable"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Quiet Tooltip & Notice -->
+  <div id="tooltip" class="margin-tip hidden"></div>
+  <div id="toast" class="notice hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
